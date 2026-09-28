@@ -53,7 +53,7 @@ export function AppProvider({ children }) {
                 price: item.harga || item.price || 0,
                 description: item.deskripsi || item.description || '',
                 category: item.kategori || item.category || 'Umum',
-                image: item.gambar || item.image || 'https://placehold.co/400x240/0c1020/d4a843?text=Layanan'
+                image: item.gambar || item.image || ''
             }));
 
             setServices(formatted);
@@ -79,7 +79,7 @@ export function AppProvider({ children }) {
                 schedule: cls.schedule || cls.jadwal || '',
                 quota: cls.quota || cls.kuota || 0,
                 description: cls.description || cls.deskripsi || '',
-                image: cls.image || cls.gambar || 'https://placehold.co/400x240/0c1020/d4a843?text=Kelas',
+                image: cls.image || cls.gambar || '',
                 level: cls.level || 'Pemula',
                 includes: cls.includes || cls.fasilitas || ''
             }));
@@ -141,11 +141,12 @@ export function AppProvider({ children }) {
         try {
             const { error } = await supabase.from('services').insert([{
                 nama_layanan: newService.name,
-                harga: newService.price,
-                deskripsi: newService.description,
-                kategori: newService.category,
-                gambar: newService.image
+                harga: Number(newService.price) || 0,
+                deskripsi: newService.description || '',
+                kategori: newService.category || 'Umum',
+                gambar: newService.image || ''
             }]);
+
             if (error) throw error;
             await fetchServices();
             return { success: true };
@@ -161,12 +162,13 @@ export function AppProvider({ children }) {
                 .from('services')
                 .update({
                     nama_layanan: updatedService.name,
-                    harga: updatedService.price,
-                    deskripsi: updatedService.description,
-                    kategori: updatedService.category,
-                    gambar: updatedService.image
+                    harga: Number(updatedService.price) || 0,
+                    deskripsi: updatedService.description || '',
+                    kategori: updatedService.category || 'Umum',
+                    gambar: updatedService.image || ''
                 })
                 .eq('id', id);
+
             if (error) throw error;
             await fetchServices();
             return { success: true };
@@ -193,7 +195,7 @@ export function AppProvider({ children }) {
         try {
             const { error } = await supabase.from('classes').insert([{
                 name_kelas: newClass.name || newClass.nama_kelas,
-                price: newClass.price || newClass.harga,
+                price: Number(newClass.price || newClass.harga) || 0,
                 duration: newClass.duration || newClass.durasi,
                 schedule: newClass.schedule || newClass.jadwal,
                 quota: newClass.quota || newClass.kuota,
@@ -202,6 +204,7 @@ export function AppProvider({ children }) {
                 level: newClass.level || 'pemula',
                 includes: newClass.includes || newClass.fasilitas
             }]);
+
             if (error) throw error;
             await fetchClasses();
             return { success: true };
@@ -217,7 +220,7 @@ export function AppProvider({ children }) {
                 .from('classes')
                 .update({
                     name_kelas: updatedClass.name || updatedClass.nama_kelas,
-                    price: updatedClass.price || updatedClass.harga,
+                    price: Number(updatedClass.price || updatedClass.harga) || 0,
                     duration: updatedClass.duration || updatedClass.durasi,
                     schedule: updatedClass.schedule || updatedClass.jadwal,
                     quota: updatedClass.quota || updatedClass.kuota,
@@ -227,6 +230,7 @@ export function AppProvider({ children }) {
                     includes: updatedClass.includes || updatedClass.fasilitas
                 })
                 .eq('id', id);
+
             if (error) throw error;
             await fetchClasses();
             return { success: true };
@@ -248,27 +252,7 @@ export function AppProvider({ children }) {
         }
     };
 
-    // ── 5. CRUD ULASAN (REVIEWS) ──
-    const addReview = async (newReview) => {
-        try {
-            const { error } = await supabase.from('reviews').insert([{
-                nama: newReview.name,
-                role: newReview.service || 'Pelanggan',
-                comment: newReview.comment,
-                rating: Number(newReview.rating) || 5
-            }]);
-
-            if (error) throw error;
-
-            await fetchReviews();
-            return { success: true };
-        } catch (err) {
-            console.error('Gagal menambah ulasan:', err.message);
-            return { success: false, error: err.message };
-        }
-    };
-
-    // ── 6. CRUD PESANAN (ORDERS) ──
+    // ── 5. CRUD PESANAN ──
     const addOrder = async (newOrder) => {
         try {
             const { error } = await supabase.from('orders').insert([{
@@ -280,11 +264,7 @@ export function AppProvider({ children }) {
                 status: 'pending'
             }]);
 
-            if (error) {
-                console.error('Error dari Supabase:', error.message);
-                throw error;
-            }
-
+            if (error) throw error;
             await fetchOrders();
             return { success: true };
         } catch (err) {
@@ -295,13 +275,8 @@ export function AppProvider({ children }) {
 
     const deleteOrder = async (id) => {
         try {
-            const { error } = await supabase
-                .from('orders')
-                .delete()
-                .eq('id', id);
-
+            const { error } = await supabase.from('orders').delete().eq('id', id);
             if (error) throw error;
-
             await fetchOrders();
             return { success: true };
         } catch (err) {
@@ -312,13 +287,8 @@ export function AppProvider({ children }) {
 
     const updateOrderStatus = async (id, status) => {
         try {
-            const { error } = await supabase
-                .from('orders')
-                .update({ status })
-                .eq('id', id);
-
+            const { error } = await supabase.from('orders').update({ status }).eq('id', id);
             if (error) throw error;
-
             await fetchOrders();
             return { success: true };
         } catch (err) {
@@ -327,50 +297,61 @@ export function AppProvider({ children }) {
         }
     };
 
-    // ── 7. UTILITY FUNCTIONS ──
-    const sendWhatsApp = (formData) => {
-        const phone = settings?.waNumber || '62895379178780';
-        const message =
-            `Halo Norma Rias, saya ingin memesan layanan:\n\n` +
-            `*Nama:* ${formData.name}\n` +
-            `*Email:* ${formData.email || '-'}\n` +
-            `*No. HP:* ${formData.phone}\n` +
-            `*Layanan:* ${formData.service}\n` +
-            `*Tanggal Acara:* ${formData.date || '-'}\n` +
-            `*Pesan Tambahan:* ${formData.message || '-'}`;
+    // ── 6. CRUD ULASAN (REVIEWS) ──
+    // Kolom insert disesuaikan dengan yang dibaca fetchReviews: nama, role, comment, rating.
+    // Kalau nama kolom di tabel "reviews" Supabase kamu berbeda, ubah di sini.
+    const addReview = async (newReview) => {
+        try {
+            const { error } = await supabase.from('reviews').insert([{
+                nama: newReview.name || newReview.nama || 'Anonim',
+                role: newReview.service || newReview.role || newReview.layanan || 'Pelanggan',
+                comment: newReview.comment || newReview.komentar || newReview.ulasan || '',
+                rating: Number(newReview.rating) || 5
+            }]);
 
-        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
+            if (error) throw error;
+            await fetchReviews();
+            return { success: true };
+        } catch (err) {
+            console.error('Gagal menambah ulasan:', err.message);
+            return { success: false, error: err.message };
+        }
     };
 
-    const sendClassWhatsApp = (selectedClass, formData) => {
-        const phone = settings?.waNumber || '62895379178780';
-        const message = `Halo, saya ingin mendaftar kelas makeup:\n\n*Kelas:* ${selectedClass?.name}\n*Nama:* ${formData.name}\n*No. HP:* ${formData.phone}\n*Email:* ${formData.email || '-'}`;
-        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
+    const deleteReview = async (id) => {
+        try {
+            const { error } = await supabase.from('reviews').delete().eq('id', id);
+            if (error) throw error;
+            await fetchReviews();
+            return { success: true };
+        } catch (err) {
+            console.error('Gagal menghapus ulasan:', err.message);
+            return { success: false, error: err.message };
+        }
     };
 
     return (
-        <AppContext.Provider value={{ 
+        <AppContext.Provider value={{
             user,
             isAdmin: !!user,
             loading,
             logout,
-            services: services || [], 
-            classes: classes || [], 
-            reviews: reviews || [], 
+            services: services || [],
+            classes: classes || [],
+            reviews: reviews || [],
             orders: orders || [],
-            settings: settings || initialSettings, 
-            addService, 
-            updateService, 
+            settings: settings || initialSettings,
+            addService,
+            updateService,
             deleteService,
             addClass,
             updateClass,
             deleteClass,
-            addReview,
             addOrder,
             deleteOrder,
             updateOrderStatus,
-            sendWhatsApp,
-            sendClassWhatsApp,
+            addReview,
+            deleteReview,
             setSettings
         }}>
             {children}

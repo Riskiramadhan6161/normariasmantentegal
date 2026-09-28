@@ -1,201 +1,419 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Clock, Users, Award, CheckCircle, MessageCircle, X, User, Phone, Mail } from 'lucide-react';
-import { useStaggerReveal } from '../hooks/useReveal';
-
-function formatPrice(price) {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
-  }).format(price || 0);
-}
-
-const levelStyle = {
-  Pemula:   { background: 'rgba(76,175,125,0.2)',  color: '#4caf7d', border: '1px solid rgba(76,175,125,0.35)' },
-  Menengah: { background: 'rgba(240,160,64,0.2)',  color: '#f0a040', border: '1px solid rgba(240,160,64,0.35)' },
-  Lanjutan: { background: 'rgba(155,174,230,0.2)', color: '#9baee6', border: '1px solid rgba(155,174,230,0.35)' },
-};
+import { X, Clock, Users, GraduationCap } from 'lucide-react';
 
 export default function ClassesSection() {
-  // Ambil classes dan berikan nilai default [] agar tidak undefined
-  const { classes = [], sendClassWhatsApp } = useApp() || {};
-  useStaggerReveal([classes]);
+  // Ambil data kelas dari AppContext.
+  // Sesuaikan nama "classes" dengan yang ada di AppContext kamu
+  // (contoh lain: classesList, kelas, dll).
+  const { classes } = useApp();
+  const classesList = Array.isArray(classes) ? classes : [];
 
+  // State untuk menyimpan kelas yang dibuka secara Fullscreen (Modal)
   const [selectedClass, setSelectedClass] = useState(null);
-  const [regForm, setRegForm] = useState({ name: '', phone: '', email: '' });
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const openModal = (cls) => {
-    setSelectedClass(cls);
-    setRegForm({ name: '', phone: '', email: '' });
-    setSubmitted(false);
-  };
-  const closeModal = () => setSelectedClass(null);
-
-  const handleRegister = (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      if (sendClassWhatsApp) {
-        sendClassWhatsApp(selectedClass, regForm);
-      }
-      setLoading(false);
-      setSubmitted(true);
-    }, 600);
-  };
 
   return (
-    <section className="classes" id="classes">
-      <div className="classes-inner">
-        <h2 className="section-title reveal">Kelas <span>Makeup</span></h2>
-        <div className="gold-divider reveal">
-          <span className="gold-divider-icon">✦</span>
-        </div>
-        <p className="section-sub reveal" style={{ marginTop: '-3rem' }}>
-          Pelajari seni rias langsung dari MUA profesional. Kelas tersedia untuk semua
-          level — dari pemula hingga yang ingin naik level ke profesional.
+    <div
+      id="classes"
+      style={{ padding: '4rem 2rem', maxWidth: '1200px', margin: '0 auto', color: '#ffffff' }}
+    >
+
+      {/* ================= HEADER JUDUL (Persis Style 'Hasil Karya') ================= */}
+      <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
+        <h2
+          className="section-title reveal visible"
+          style={{
+            fontFamily: "'Cormorant Garamond', serif",
+            fontSize: '5rem',
+            fontWeight: 700,
+            color: '#ffffff',
+            margin: 0
+          }}
+        >
+          Kelas <span style={{ fontStyle: 'italic', color: 'var(--gold, #d97706)' }}>Makeup</span>
+        </h2>
+
+        {/* Garis Pemisah Dekoratif Bawaan Project (Gold Divider) */}
+        <div className="gold-divider reveal visible"></div>
+
+        {/* Deskripsi Subtitle */}
+        <p
+          className="section-sub reveal visible"
+          style={{
+            color: '#8a94a6',
+            fontSize: '1rem',
+            maxWidth: '600px',
+            margin: '0 auto',
+            lineHeight: '1.6'
+          }}
+        >
+          Pelajari seni rias langsung dari MUA profesional. Klik kartu untuk melihat jadwal, fasilitas, dan detail lengkap kelas.
         </p>
-
-        {(!classes || classes.length === 0) ? (
-          <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.5rem', paddingTop: '4rem' }}>
-            Belum ada kelas tersedia.
-          </p>
-        ) : (
-          <div className="classes-grid">
-            {classes.map((cls) => {
-              const lvl = levelStyle[cls.level] || levelStyle.Pemula;
-              return (
-                <div className="class-card reveal reveal-stagger" key={cls.id || cls.name}>
-                  <div className="class-card-img-wrap">
-                    <img
-                      className="class-card-img"
-                      src={cls.image}
-                      alt={cls.name}
-                      loading="lazy"
-                      onError={(e) => { e.target.src = 'https://placehold.co/400x240/0c1020/d4a843?text=Kelas'; }}
-                    />
-                    <div className="class-card-img-overlay" />
-                    <span className="class-card-level" style={lvl}>
-                      <Award size={11} /> {cls.level}
-                    </span>
-                    <span className="class-card-price-overlay">{formatPrice(cls.price)}</span>
-                  </div>
-
-                  <div className="class-card-body">
-                    <h3 className="class-card-title">{cls.name}</h3>
-                    <p className="class-card-desc">{cls.description}</p>
-
-                    <div className="class-card-meta">
-                      <span className="class-card-meta-item">
-                        <Clock size={14} /> {cls.duration}
-                      </span>
-                      <span className="class-card-meta-item">
-                        <Users size={14} /> Maks. {cls.quota} orang
-                      </span>
-                    </div>
-
-                    <div className="class-card-schedule">
-                      📅 {cls.schedule}
-                    </div>
-
-                    {cls.includes && (
-                      <div className="class-card-includes">
-                        <CheckCircle size={13} />
-                        <span>{cls.includes}</span>
-                      </div>
-                    )}
-
-                    <div className="class-card-footer">
-                      <span className="class-card-price">{formatPrice(cls.price)}</span>
-                      <button className="btn-wa-sm" onClick={() => openModal(cls)}>
-                        <MessageCircle size={14} /> Daftar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
 
-      {/* ── Registrasi Modal ── */}
-      {selectedClass && (
-        <div className="modal-overlay" onClick={closeModal}>
-          <div className="modal" style={{ maxWidth: '54rem' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Daftar Kelas</h2>
-              <button className="modal-close" onClick={closeModal}><X size={18} /></button>
-            </div>
+      {/* ================= GRID KARTU KELAS ================= */}
+      {classesList.length === 0 ? (
+        <p style={{ textAlign: 'center', color: '#8a94a6' }}>Belum ada kelas yang tersedia.</p>
+      ) : (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+            gap: '2rem'
+          }}
+        >
+          {classesList.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => setSelectedClass(item)}
+              style={{
+                background: '#0d111d',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: '1.2rem',
+                overflow: 'hidden',
+                cursor: 'pointer',
+                transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                display: 'flex',
+                flexDirection: 'column'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-6px)';
+                e.currentTarget.style.boxShadow = '0 12px 30px rgba(0,0,0,0.5)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+            >
+              {/* Area Foto Kartu Kelas */}
+              <div style={{ position: 'relative', width: '100%', height: '260px', backgroundColor: '#151a28' }}>
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.title || item.name}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      objectPosition: 'center 20%' /* fokus ke wajah/kepala */
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      height: '100%',
+                      color: '#8a94a6'
+                    }}
+                  >
+                    Tidak ada gambar
+                  </div>
+                )}
+              </div>
 
-            {submitted ? (
-              <div style={{ textAlign: 'center', padding: '2rem 0' }}>
-                <div style={{
-                  width: '8rem', height: '8rem', borderRadius: '50%',
-                  background: 'rgba(37,211,102,0.1)', border: '2px solid rgba(37,211,102,0.3)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  margin: '0 auto 2rem', color: '#25d366',
-                }}>
-                  <MessageCircle size={36} />
+              {/* Isi Info Kartu Kelas */}
+              <div
+                style={{
+                  padding: '1.5rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  flexGrow: 1,
+                  justifyContent: 'space-between'
+                }}
+              >
+                <div>
+                  <h3 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.3rem', color: '#fff' }}>
+                    {item.title || item.name}
+                  </h3>
+                  <p style={{ color: '#8a94a6', fontSize: '0.9rem', marginBottom: '1rem' }}>
+                    {item.instructor || item.description || 'Belajar Norma Beautyful'}
+                  </p>
+
+                  {/* Meta info: Durasi & Peserta */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: '1.2rem',
+                      color: '#8a94a6',
+                      fontSize: '0.85rem',
+                      marginBottom: '1.2rem'
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <Clock size={15} /> {item.duration || '2 Jam'}
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <Users size={15} /> {(item.quota || item.maxQuota) ? `Maks ${item.quota || item.maxQuota} orang` : 'Maks 10 orang'}
+                    </span>
+                  </div>
                 </div>
-                <h3 style={{ fontFamily: 'Cormorant Garamond,serif', fontSize: '2.6rem', fontWeight: 700, marginBottom: '1rem' }}>
-                  Berhasil! 🎉
-                </h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '1.4rem', lineHeight: '1.8', marginBottom: '2.5rem' }}>
-                  WhatsApp telah terbuka otomatis. Pemilik akan segera menghubungi kamu untuk konfirmasi pendaftaran.
-                </p>
-                <div style={{ display: 'flex', gap: '1.2rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button className="btn-wa" onClick={() => sendClassWhatsApp && sendClassWhatsApp(selectedClass, regForm)}>
-                    <MessageCircle size={16} /> Buka WhatsApp
+
+                {/* Footer Kartu: Harga & Tombol Daftar */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingTop: '1rem',
+                    borderTop: '1px solid rgba(255,255,255,0.05)'
+                  }}
+                >
+                  <div>
+                    <span style={{ color: 'var(--gold, #d97706)', fontSize: '1.3rem', fontWeight: 700 }}>
+                      Rp {Number(item.price || 0).toLocaleString('id-ID')}
+                    </span>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedClass(item);
+                    }}
+                    style={{
+                      background: '#10b981',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '0.6rem 1.4rem',
+                      borderRadius: '0.6rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontSize: '0.95rem'
+                    }}
+                  >
+                    Daftar
                   </button>
-                  <button className="btn btn-ghost" onClick={closeModal}>Tutup</button>
                 </div>
               </div>
-            ) : (
-              <>
-                {/* Class Preview */}
-                <div style={{
-                  background: 'rgba(212,168,67,0.05)', border: '1px solid rgba(212,168,67,0.15)',
-                  borderRadius: 'var(--radius)', padding: '1.8rem', marginBottom: '2.5rem',
-                }}>
-                  <div style={{ fontFamily: 'Cormorant Garamond,serif', fontSize: '2rem', fontWeight: 700, marginBottom: '0.8rem' }}>
-                    {selectedClass.name}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ================= MODAL FULLSCREEN (LIGHTBOX PREVIEW FOTO UTUH & DETAIL) ================= */}
+      {selectedClass && (
+        <div
+          onClick={() => setSelectedClass(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.92)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '2rem'
+          }}
+        >
+          {/* Container Modal */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#0d111d',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              borderRadius: '1.5rem',
+              maxWidth: '900px',
+              width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              position: 'relative',
+              boxShadow: '0 25px 50px rgba(0,0,0,0.8)'
+            }}
+          >
+            {/* Tombol Silang (Close) */}
+            <button
+              onClick={() => setSelectedClass(null)}
+              aria-label="Tutup"
+              style={{
+                position: 'absolute',
+                top: '1.2rem',
+                right: '1.2rem',
+                background: 'rgba(0,0,0,0.6)',
+                border: '1px solid rgba(255,255,255,0.2)',
+                color: '#fff',
+                borderRadius: '50%',
+                width: '40px',
+                height: '40px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                zIndex: 10
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            {/* Layout Tampilan Utuh */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0' }}>
+
+              {/* Gambar Full Utuh Tanpa Terpotong (contain) */}
+              <div
+                style={{
+                  background: '#000000',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  maxHeight: '60vh',
+                  padding: '1.5rem',
+                  overflow: 'hidden'
+                }}
+              >
+                {selectedClass.image ? (
+                  <img
+                    src={selectedClass.image}
+                    alt={selectedClass.title || selectedClass.name}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '55vh',
+                      objectFit: 'contain',
+                      borderRadius: '0.8rem'
+                    }}
+                  />
+                ) : (
+                  <div style={{ color: '#8a94a6', padding: '4rem' }}>Tidak ada gambar</div>
+                )}
+              </div>
+
+              {/* Rincian Informasi Kelas */}
+              <div style={{ padding: '2rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    marginBottom: '1rem'
+                  }}
+                >
+                  <div>
+                    <span
+                      style={{
+                        color: 'var(--gold, #d97706)',
+                        fontSize: '0.9rem',
+                        fontWeight: 600,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em'
+                      }}
+                    >
+                      Kelas Makeup Profesional
+                    </span>
+                    <h2
+                      style={{
+                        fontSize: '2.2rem',
+                        fontFamily: "'Cormorant Garamond', serif",
+                        color: '#fff',
+                        marginTop: '0.2rem'
+                      }}
+                    >
+                      {selectedClass.title || selectedClass.name}
+                    </h2>
                   </div>
-                  <div style={{ display: 'flex', gap: '2rem', color: 'var(--text-muted)', fontSize: '1.3rem', flexWrap: 'wrap' }}>
-                    <span><Clock size={13} style={{ display: 'inline', marginRight: '0.4rem' }} />{selectedClass.duration}</span>
-                    <span>📅 {selectedClass.schedule}</span>
-                    <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{formatPrice(selectedClass.price)}</span>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--gold, #d97706)' }}>
+                      Rp {Number(selectedClass.price || 0).toLocaleString('id-ID')}
+                    </div>
                   </div>
                 </div>
 
-                <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '1.8rem' }}>
-                  <div className="form-group">
-                    <label className="form-label"><User size={12} style={{ display: 'inline', marginRight: '0.4rem' }} />Nama Lengkap *</label>
-                    <input className="form-input" placeholder="Nama kamu" value={regForm.name}
-                      onChange={(e) => setRegForm({ ...regForm, name: e.target.value })} required />
+                {/* Fasilitas & Benefit */}
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '1.5rem',
+                    background: 'rgba(255,255,255,0.03)',
+                    padding: '1rem',
+                    borderRadius: '0.8rem',
+                    marginBottom: '1.5rem'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      color: '#b0b8c4',
+                      fontSize: '0.95rem'
+                    }}
+                  >
+                    <Clock size={16} color="#d97706" /> Durasi: {selectedClass.duration || '2 Jam'}
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2rem' }}>
-                    <div className="form-group">
-                      <label className="form-label"><Phone size={12} style={{ display: 'inline', marginRight: '0.4rem' }} />No. HP/WA *</label>
-                      <input className="form-input" placeholder="08xxxxxxxxxx" value={regForm.phone}
-                        onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })} required />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label"><Mail size={12} style={{ display: 'inline', marginRight: '0.4rem' }} />Email</label>
-                      <input className="form-input" type="email" placeholder="email@kamu.com" value={regForm.email}
-                        onChange={(e) => setRegForm({ ...regForm, email: e.target.value })} />
-                    </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      color: '#b0b8c4',
+                      fontSize: '0.95rem'
+                    }}
+                  >
+                    <Users size={16} color="#d97706" /> Quota: {selectedClass.quota || selectedClass.maxQuota || '10'} Orang
                   </div>
-                  <button type="submit" className="btn-wa" disabled={loading}
-                    style={{ width: '100%', justifyContent: 'center', padding: '1.3rem' }}>
-                    {loading ? 'Mengirim...' : (<><MessageCircle size={18} /> Daftar via WhatsApp</>)}
+                </div>
+
+                <p style={{ color: '#b0b8c4', fontSize: '1.05rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
+                  {selectedClass.description ||
+                    'Pelajari teknik dasar hingga lanjutan rias wajah bersama instruktur MUA berpengalaman.'}
+                </p>
+
+                {/* Tombol Aksi Pendaftaran */}
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '1rem',
+                    marginTop: '2rem',
+                    paddingTop: '1.5rem',
+                    borderTop: '1px solid rgba(255,255,255,0.1)'
+                  }}
+                >
+                  <button
+                    onClick={() => {
+                      const text = encodeURIComponent(
+                        `Halo NormaRias, saya berminat mendaftar kelas: *${selectedClass.title || selectedClass.name}*`
+                      );
+                      window.open(`https://wa.me/6281234567890?text=${text}`, '_blank');
+                    }}
+                    style={{
+                      flex: 1,
+                      background: '#10b981',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '1rem',
+                      borderRadius: '0.8rem',
+                      fontWeight: 700,
+                      fontSize: '1.1rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.6rem'
+                    }}
+                  >
+                    <GraduationCap size={20} /> Daftar Kelas Sekarang
                   </button>
-                </form>
-              </>
-            )}
+                  <button
+                    onClick={() => setSelectedClass(null)}
+                    style={{
+                      padding: '1rem 1.5rem',
+                      borderRadius: '0.8rem',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      background: 'transparent',
+                      color: '#fff',
+                      fontSize: '1rem',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

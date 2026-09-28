@@ -15,16 +15,13 @@ export default function ServicesAdminPage() {
   const [toast, setToast] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  // State Khusus Layanan Admin (Hanya 5 Field)
   const [formData, setFormData] = useState({
     name: '',
     price: '',
-    level: 'Pemula',
-    quota: '',
-    duration: '',
-    schedule: '',
-    image: null,
+    category: 'Umum',
+    image: '',
     imageFileName: '',
-    facilities: '',
     description: ''
   });
 
@@ -38,13 +35,9 @@ export default function ServicesAdminPage() {
     setFormData({
       name: '',
       price: '',
-      level: 'Pemula',
-      quota: '',
-      duration: '',
-      schedule: '',
-      image: null,
+      category: 'Umum',
+      image: '',
       imageFileName: '',
-      facilities: '',
       description: ''
     });
     setShowModal(true);
@@ -55,19 +48,15 @@ export default function ServicesAdminPage() {
     setFormData({
       name: srv.name || '',
       price: srv.price || '',
-      level: srv.level || 'Pemula',
-      quota: srv.quota || '',
-      duration: srv.duration || '',
-      schedule: srv.schedule || '',
-      image: srv.image || null,
-      imageFileName: srv.imageFileName || (srv.image ? 'Gambar_Tersimpan.png' : ''),
-      facilities: srv.facilities || '',
+      category: srv.category || srv.level || 'Umum',
+      image: srv.image || '',
+      imageFileName: srv.image ? 'Gambar_Tersimpan.png' : '',
       description: srv.description || ''
     });
     setShowModal(true);
   };
 
-  // PERBAIKAN 1: Mengubah file gambar ke Base64 Data URL agar bisa dirender & disimpan secara permanen di state
+  // Upload Foto ke Base64 Data URL
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -80,7 +69,7 @@ export default function ServicesAdminPage() {
       reader.onloadend = () => {
         setFormData((prev) => ({
           ...prev,
-          image: reader.result, // Menyimpan string Base64 yang valid untuk <img src="..." />
+          image: reader.result,
           imageFileName: file.name
         }));
       };
@@ -91,7 +80,7 @@ export default function ServicesAdminPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.price) {
-      showToast('Nama kelas dan harga wajib diisi!', 'error');
+      showToast('Nama layanan dan harga wajib diisi!', 'error');
       return;
     }
 
@@ -105,7 +94,7 @@ export default function ServicesAdminPage() {
     setLoading(false);
 
     if (res?.success) {
-      showToast(editingId ? 'Kelas berhasil diperbarui!' : 'Kelas berhasil ditambahkan!');
+      showToast(editingId ? 'Layanan berhasil diperbarui!' : 'Layanan berhasil ditambahkan!');
       setShowModal(false);
     } else {
       showToast(res?.error || 'Gagal menyimpan data.', 'error');
@@ -119,9 +108,9 @@ export default function ServicesAdminPage() {
 
     if (res?.success) {
       setDelConfirm(null);
-      showToast('Kelas berhasil dihapus!');
+      showToast('Layanan berhasil dihapus!');
     } else {
-      showToast(res?.error || 'Gagal menghapus kelas.', 'error');
+      showToast(res?.error || 'Gagal menghapus layanan.', 'error');
     }
   };
 
@@ -146,14 +135,14 @@ export default function ServicesAdminPage() {
         </div>
       )}
 
-      {/* Header */}
+      {/* Header Halaman Admin */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
         <div>
           <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '3rem', color: '#fff', marginBottom: '0.4rem' }}>
-            Manajemen Kelas / Layanan
+            Manajemen Layanan
           </h1>
           <p style={{ color: '#8a94a6', fontSize: '1.4rem' }}>
-            {services.length} kelas terdaftar
+            {services.length} layanan terdaftar
           </p>
         </div>
         <button
@@ -172,11 +161,11 @@ export default function ServicesAdminPage() {
             gap: '0.6rem'
           }}
         >
-          <Plus size={18} /> Tambah Kelas
+          <Plus size={18} /> Tambah Layanan
         </button>
       </div>
 
-      {/* Table Data */}
+      {/* Tabel Data Layanan Admin */}
       <div style={{
         background: 'rgba(255, 255, 255, 0.03)',
         border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -186,7 +175,7 @@ export default function ServicesAdminPage() {
       }}>
         {services.length === 0 ? (
           <p style={{ textAlign: 'center', color: '#8a94a6', padding: '3rem 0', fontSize: '1.4rem' }}>
-            Belum ada data kelas.
+            Belum ada data layanan.
           </p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -194,9 +183,8 @@ export default function ServicesAdminPage() {
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: '#8a94a6', fontSize: '1.1rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   <th style={{ padding: '1.2rem' }}>Foto</th>
-                  <th style={{ padding: '1.2rem' }}>Nama Kelas</th>
-                  <th style={{ padding: '1.2rem' }}>Level & Kuota</th>
-                  <th style={{ padding: '1.2rem' }}>Jadwal / Durasi</th>
+                  <th style={{ padding: '1.2rem' }}>Nama Layanan</th>
+                  <th style={{ padding: '1.2rem' }}>Kategori</th>
                   <th style={{ padding: '1.2rem' }}>Harga</th>
                   <th style={{ padding: '1.2rem', textAlign: 'right' }}>Aksi</th>
                 </tr>
@@ -225,23 +213,15 @@ export default function ServicesAdminPage() {
                     </td>
                     <td style={{ padding: '1.2rem' }}>
                       <span style={{
-                        background: 'rgba(76, 175, 125, 0.15)',
-                        color: '#4caf7d',
+                        background: 'rgba(212, 168, 67, 0.15)',
+                        color: '#d4a843',
                         padding: '0.4rem 1rem',
                         borderRadius: '99px',
                         fontSize: '1.1rem',
-                        fontWeight: 600,
-                        marginRight: '0.5rem'
+                        fontWeight: 600
                       }}>
-                        {srv.level || 'Pemula'}
+                        {srv.category || srv.level || 'Umum'}
                       </span>
-                      <span style={{ color: '#8a94a6', fontSize: '1.1rem' }}>
-                        Kuota: {srv.quota || '-'}
-                      </span>
-                    </td>
-                    <td style={{ padding: '1.2rem', fontSize: '1.2rem', color: '#ccc' }}>
-                      <div>{srv.schedule || '-'}</div>
-                      <div style={{ fontSize: '1.1rem', color: '#8a94a6' }}>{srv.duration}</div>
                     </td>
                     <td style={{ padding: '1.2rem', fontWeight: 700, fontSize: '1.3rem' }}>
                       Rp {Number(srv.price || 0).toLocaleString('id-ID')}
@@ -284,7 +264,7 @@ export default function ServicesAdminPage() {
         )}
       </div>
 
-      {/* Modal Form Tambah / Edit Kelas */}
+      {/* Modal Form Tambah / Edit Layanan */}
       {showModal && (
         <div style={{
           position: 'fixed',
@@ -302,16 +282,13 @@ export default function ServicesAdminPage() {
             border: '1px solid rgba(255, 255, 255, 0.1)',
             borderRadius: '1.2rem',
             padding: '2.5rem',
-            maxWidth: '650px',
+            maxWidth: '520px',
             width: '100%',
-            maxHeight: '90vh',
-            overflowY: 'auto',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
           }}>
-            {/* Header Modal */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
               <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '2.2rem', color: '#ffffff', margin: 0, fontWeight: 600 }}>
-                {editingId ? 'Edit Kelas' : 'Tambah Kelas'}
+                {editingId ? 'Edit Layanan' : 'Tambah Layanan Baru'}
               </h2>
               <button
                 onClick={() => setShowModal(false)}
@@ -321,18 +298,15 @@ export default function ServicesAdminPage() {
               </button>
             </div>
 
-            {/* Form Content */}
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              
-              {/* NAMA KELAS */}
               <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  NAMA KELAS *
+                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase' }}>
+                  NAMA LAYANAN *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Contoh: Basic Makeup Class"
+                  placeholder="Contoh: Jawa Make Up"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   style={{
@@ -349,16 +323,15 @@ export default function ServicesAdminPage() {
                 />
               </div>
 
-              {/* HARGA, LEVEL, KUOTA */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase' }}>
                     HARGA (IDR) *
                   </label>
                   <input
                     type="number"
                     required
-                    placeholder="350000"
+                    placeholder="500000"
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                     style={{
@@ -376,40 +349,14 @@ export default function ServicesAdminPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    LEVEL
-                  </label>
-                  <select
-                    value={formData.level}
-                    onChange={(e) => setFormData({ ...formData, level: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '1rem 1.2rem',
-                      borderRadius: '0.8rem',
-                      background: '#151a28',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      color: '#ffffff',
-                      fontSize: '1.2rem',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <option value="Pemula">Pemula</option>
-                    <option value="Menengah">Menengah</option>
-                    <option value="Lanjutan">Lanjutan</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    KUOTA
+                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase' }}>
+                    KATEGORI
                   </label>
                   <input
-                    type="number"
-                    placeholder="10"
-                    value={formData.quota}
-                    onChange={(e) => setFormData({ ...formData, quota: e.target.value })}
+                    type="text"
+                    placeholder="Tradisional / Modern"
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     style={{
                       width: '100%',
                       padding: '1rem 1.2rem',
@@ -425,59 +372,9 @@ export default function ServicesAdminPage() {
                 </div>
               </div>
 
-              {/* DURASI, JADWAL */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    DURASI
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: 3 Jam"
-                    value={formData.duration}
-                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '1rem 1.2rem',
-                      borderRadius: '0.8rem',
-                      background: '#151a28',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      color: '#ffffff',
-                      fontSize: '1.2rem',
-                      outline: 'none',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    JADWAL
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Setiap Sabtu, 09.00 WIB"
-                    value={formData.schedule}
-                    onChange={(e) => setFormData({ ...formData, schedule: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '1rem 1.2rem',
-                      borderRadius: '0.8rem',
-                      background: '#151a28',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      color: '#ffffff',
-                      fontSize: '1.2rem',
-                      outline: 'none',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* GAMBAR KELAS (Upload File Area + Preview) */}
               <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  GAMBAR KELAS *
+                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase' }}>
+                  GAMBAR LAYANAN *
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem' }}>
                   <label style={{
@@ -487,8 +384,7 @@ export default function ServicesAdminPage() {
                     color: '#8a94a6',
                     fontSize: '1.1rem',
                     cursor: 'pointer',
-                    display: 'inline-block',
-                    textAlign: 'center'
+                    display: 'inline-block'
                   }}>
                     Pilih Foto
                     <input
@@ -499,7 +395,6 @@ export default function ServicesAdminPage() {
                     />
                   </label>
                   
-                  {/* Pratinjau Gambar di Modal */}
                   {formData.image && (
                     <img 
                       src={formData.image} 
@@ -517,38 +412,13 @@ export default function ServicesAdminPage() {
                 </div>
               </div>
 
-              {/* SUDAH TERMASUK (FASILITAS) */}
               <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  SUDAH TERMASUK (FASILITAS)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Alat praktek, sertifikat, snack"
-                  value={formData.facilities}
-                  onChange={(e) => setFormData({ ...formData, facilities: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '1rem 1.2rem',
-                    borderRadius: '0.8rem',
-                    background: '#151a28',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: '#ffffff',
-                    fontSize: '1.2rem',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-
-              {/* DESKRIPSI */}
-              <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600, textTransform: 'uppercase' }}>
                   DESKRIPSI
                 </label>
                 <textarea
                   rows="3"
-                  placeholder="Deskripsi singkat kelas..."
+                  placeholder="Deskripsi singkat layanan..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   style={{
@@ -566,7 +436,6 @@ export default function ServicesAdminPage() {
                 />
               </div>
 
-              {/* Action Buttons */}
               <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
                 <button
                   type="button"
@@ -601,13 +470,12 @@ export default function ServicesAdminPage() {
                   {loading ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
-
             </form>
           </div>
         </div>
       )}
 
-      {/* Modal Konfirmasi Hapus */}
+      {/* Modal Hapus */}
       {delConfirm && (
         <div style={{
           position: 'fixed',
@@ -628,9 +496,9 @@ export default function ServicesAdminPage() {
             maxWidth: '400px',
             width: '100%'
           }}>
-            <h2 style={{ fontSize: '1.8rem', color: '#fff', marginBottom: '1rem' }}>Hapus Kelas?</h2>
+            <h2 style={{ fontSize: '1.8rem', color: '#fff', marginBottom: '1rem' }}>Hapus Layanan?</h2>
             <p style={{ color: '#8a94a6', fontSize: '1.3rem', marginBottom: '2rem' }}>
-              Apakah kamu yakin ingin menghapus kelas <strong style={{ color: '#fff' }}>{delConfirm.name}</strong>?
+              Apakah kamu yakin ingin menghapus layanan <strong style={{ color: '#fff' }}>{delConfirm.name}</strong>?
             </p>
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
               <button
