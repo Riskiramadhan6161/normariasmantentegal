@@ -44,6 +44,10 @@ const galleryImages = [
   {
     img : '/img/ig8.jpeg',
     link : 'https://www.instagram.com/p/Dcca6VVJq8P/?stkn=MTUzbmFpcjZ0dzYwMg=='
+  }, 
+  {
+    img : '/img/img9.jpg',
+    link : 'https://www.instagram.com/p/Dccb6OuJpf-/?utm_source=ig_web_copy_link&exln=MzRlODBiNWFlZA==&srtk=MzRlODBiNWFlZA=='
   },
 ];
 
