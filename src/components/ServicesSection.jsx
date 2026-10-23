@@ -4,7 +4,6 @@ import { X, Clock, ShoppingBag } from 'lucide-react';
 
 export default function ServicesSection() {
   // Ambil data layanan dari AppContext.
-  // Sesuaikan nama "services" dengan yang ada di AppContext kamu.
   const { services: servicesData } = useApp();
   const services = Array.isArray(servicesData) ? servicesData : [];
 
@@ -16,8 +15,7 @@ export default function ServicesSection() {
       id="services"
       style={{ padding: '4rem 2rem', maxWidth: '1200px', margin: '0 auto', color: '#ffffff' }}
     >
-
-      {/* ================= HEADER JUDUL (Persis CSS & Font 'Hasil Karya') ================= */}
+      {/* ================= HEADER JUDUL ================= */}
       <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
         <h2
           className="section-title reveal visible"
@@ -140,7 +138,7 @@ export default function ServicesSection() {
                   display: 'flex',
                   flexDirection: 'column',
                   flexGrow: 1,
-                  justifyContent: 'space-between'
+                  justifyIn: 'space-between'
                 }}
               >
                 <div>
@@ -202,7 +200,7 @@ export default function ServicesSection() {
         </div>
       )}
 
-      {/* ================= MODAL FULLSCREEN (LIGHTBOX PREVIEW FOTO UTUH) ================= */}
+      {/* ================= MODAL FULLSCREEN (LIGHTBOX PREVIEW) ================= */}
       {selectedService && (
         <div
           onClick={() => setSelectedService(null)}
@@ -261,15 +259,14 @@ export default function ServicesSection() {
 
             {/* Konten Modal Preview Foto Utuh */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0' }}>
-
-              {/* Gambar Full Utuh Tanpa Terpotong (contain) */}
+              {/* Gambar Full Utuh */}
               <div
                 style={{
                   background: '#000000',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  maxHeight: '60vh',
+                  maxHeight: '50vh',
                   padding: '1.5rem',
                   overflow: 'hidden'
                 }}
@@ -280,7 +277,7 @@ export default function ServicesSection() {
                     alt={selectedService.name}
                     style={{
                       maxWidth: '100%',
-                      maxHeight: '55vh',
+                      maxHeight: '45vh',
                       objectFit: 'contain',
                       borderRadius: '0.8rem'
                     }}
@@ -290,7 +287,7 @@ export default function ServicesSection() {
                 )}
               </div>
 
-              {/* Rincian Deskripsi & Pesan */}
+              {/* Rincian Deskripsi, Printilan Slider, & Pesan */}
               <div style={{ padding: '2rem' }}>
                 <div
                   style={{
@@ -332,7 +329,7 @@ export default function ServicesSection() {
                   </div>
                 </div>
 
-                <p style={{ color: '#b0b8c4', fontSize: '1.1rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
+                <p style={{ color: '#b0b8c4', fontSize: '1.1rem', lineHeight: '1.6', marginBottom: '1.2rem' }}>
                   {selectedService.description ||
                     'Layanan makeup profesional disesuaikan dengan kebutuhan momen spesial Anda.'}
                 </p>
@@ -344,7 +341,7 @@ export default function ServicesSection() {
                       alignItems: 'center',
                       gap: '0.6rem',
                       color: '#8a94a6',
-                      marginBottom: '1.5rem',
+                      marginBottom: '1.2rem',
                       fontSize: '1rem'
                     }}
                   >
@@ -352,11 +349,107 @@ export default function ServicesSection() {
                   </div>
                 )}
 
+                {/* ========================================================= */}
+                {/* SLIDER PRINTILAN / AKSESORIS PAKET                      */}
+                {/* ========================================================= */}
+                {Array.isArray(selectedService.items) && selectedService.items.length > 0 && (
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <h4
+                      style={{
+                        fontSize: '0.95rem',
+                        fontWeight: 600,
+                        color: 'var(--gold, #d97706)',
+                        marginBottom: '0.8rem',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em'
+                      }}
+                    >
+                      Termasuk dalam Paket (Geser →):
+                    </h4>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '0.8rem',
+                        overflowX: 'auto',
+                        paddingBottom: '0.6rem',
+                        scrollSnapType: 'x mandatory'
+                      }}
+                    >
+                      {selectedService.items.map((item, index) => (
+                        <div
+                          key={index}
+                          style={{
+                            scrollSnapAlign: 'start',
+                            flex: '0 0 110px',
+                            background: '#151a28',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            borderRadius: '0.8rem',
+                            padding: '0.6rem',
+                            textAlign: 'center'
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: '100%',
+                              height: '75px',
+                              backgroundColor: '#0d111d',
+                              borderRadius: '0.5rem',
+                              overflow: 'hidden',
+                              marginBottom: '0.5rem'
+                            }}
+                          >
+                            {item.image ? (
+                              <img
+                                src={item.image}
+                                alt={item.name || `Printilan ${index + 1}`}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover'
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  height: '100%',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.75rem',
+                                  color: '#8a94a6'
+                                }}
+                              >
+                                No Image
+                              </div>
+                            )}
+                          </div>
+                          <p
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#e2e8f0',
+                              margin: 0,
+                              lineHeight: '1.2',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden'
+                            }}
+                          >
+                            {typeof item === 'string' ? item : item.name}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {/* ========================================================= */}
+
                 <div
                   style={{
                     display: 'flex',
                     gap: '1rem',
-                    marginTop: '2rem',
+                    marginTop: '1.5rem',
                     paddingTop: '1.5rem',
                     borderTop: '1px solid rgba(255,255,255,0.1)'
                   }}

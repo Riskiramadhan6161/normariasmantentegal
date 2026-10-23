@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { User, Mail, Phone, Calendar, MessageSquare, MessageCircle } from 'lucide-react';
-import { useReveal } from '../hooks/useReveal';
+
 
 export default function ContactSection() {
   const { services, addOrder, sendWhatsApp } = useApp();
-  useReveal();
 
   const [form, setForm] = useState({
     name: '', email: '', phone: '', service: '', date: '', message: '',
@@ -49,15 +48,15 @@ export default function ContactSection() {
   return (
     <section className="contact" id="contact">
       <div className="contact-inner">
-        <h2 className="section-title reveal"><span>Kontak</span> & Pesan</h2>
-        <div className="gold-divider reveal">
+        <h2 className="section-title reveal visible"><span>Kontak</span> & Pesan</h2>
+        <div className="gold-divider reveal visible">
           <span className="gold-divider-icon">✦</span>
         </div>
-        <p className="section-sub reveal" style={{ marginTop: '-3rem' }}>
+        <p className="section-sub reveal visible" style={{ marginTop: '-3rem' }}>
           Isi form di bawah ini — pesanan kamu langsung terkirim ke WhatsApp kami secara otomatis.
         </p>
 
-        <div className="contact-row reveal">
+        <div className="contact-row reveal visible">
           <iframe
             className="contact-map"
             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3960.651768007041!2d109.15474117475715!3d-6.9321593930677325!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e6fb9a9c44163df%3A0xa74784a13c411d46!2sNorma%20Rias!5e0!3m2!1sid!2sid!4v1790151544636!5m2!1sid!2sid"
@@ -81,7 +80,7 @@ export default function ContactSection() {
                 <button
                   className="btn-wa"
                   style={{ width: '100%', justifyContent: 'center' }}
-                  onClick={() => sendWhatsApp(form)}
+                  onClick={() => sendWhatsApp && sendWhatsApp(form)}
                 >
                   <MessageCircle size={18} /> Buka WhatsApp
                 </button>

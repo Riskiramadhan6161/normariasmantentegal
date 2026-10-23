@@ -3,9 +3,7 @@ import { useApp } from '../context/AppContext';
 import { X, Clock, Users, GraduationCap } from 'lucide-react';
 
 export default function ClassesSection() {
-  // Ambil data kelas dari AppContext.
-  // Sesuaikan nama "classes" dengan yang ada di AppContext kamu
-  // (contoh lain: classesList, kelas, dll).
+  // Ambil data kelas dari AppContext
   const { classes } = useApp();
   const classesList = Array.isArray(classes) ? classes : [];
 
@@ -17,8 +15,7 @@ export default function ClassesSection() {
       id="classes"
       style={{ padding: '4rem 2rem', maxWidth: '1200px', margin: '0 auto', color: '#ffffff' }}
     >
-
-      {/* ================= HEADER JUDUL (Persis Style 'Hasil Karya') ================= */}
+      {/* ================= HEADER JUDUL ================= */}
       <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
         <h2
           className="section-title reveal visible"
@@ -33,7 +30,7 @@ export default function ClassesSection() {
           Kelas <span style={{ fontStyle: 'italic', color: 'var(--gold, #d97706)' }}>Makeup</span>
         </h2>
 
-        {/* Garis Pemisah Dekoratif Bawaan Project (Gold Divider) */}
+        {/* Garis Pemisah Dekoratif */}
         <div className="gold-divider reveal visible"></div>
 
         {/* Deskripsi Subtitle */}
@@ -95,7 +92,7 @@ export default function ClassesSection() {
                       width: '100%',
                       height: '100%',
                       objectFit: 'cover',
-                      objectPosition: 'center 20%' /* fokus ke wajah/kepala */
+                      objectPosition: 'center 20%'
                     }}
                   />
                 ) : (
@@ -154,7 +151,7 @@ export default function ClassesSection() {
                 <div
                   style={{
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justify: 'space-between',
                     alignItems: 'center',
                     paddingTop: '1rem',
                     borderTop: '1px solid rgba(255,255,255,0.05)'
@@ -283,7 +280,7 @@ export default function ClassesSection() {
                 <div
                   style={{
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justify: 'space-between',
                     alignItems: 'flex-start',
                     marginBottom: '1rem'
                   }}
@@ -318,7 +315,7 @@ export default function ClassesSection() {
                   </div>
                 </div>
 
-                {/* Fasilitas & Benefit */}
+                {/* Info Durasi & Kuota */}
                 <div
                   style={{
                     display: 'flex',
@@ -357,6 +354,98 @@ export default function ClassesSection() {
                   {selectedClass.description ||
                     'Pelajari teknik dasar hingga lanjutan rias wajah bersama instruktur MUA berpengalaman.'}
                 </p>
+
+                {/* ========================================================= */}
+                {/* SLIDER FASILITAS / PRINTILAN KELAS                      */}
+                {/* ========================================================= */}
+                {(() => {
+                  // Mengambil data items/fasilitas kelas, atau gunakan data dummy jika kosong
+                  const classItemsList = (Array.isArray(selectedClass.items) && selectedClass.items.length > 0)
+                    ? selectedClass.items
+                    : [
+                        { name: "Sertifikat Resmi", image: selectedClass.image },
+                        { name: "Alat Praktek Lengkap", image: selectedClass.image },
+                        { name: "Modul Pembelajaran", image: selectedClass.image },
+                        { name: "Lunch & Snack", image: selectedClass.image }
+                      ];
+
+                  return (
+                    <div style={{ marginBottom: '1.5rem', textAlign: 'left' }}>
+                      <h4
+                        style={{
+                          fontSize: '0.95rem',
+                          fontWeight: 600,
+                          color: '#10b981',
+                          marginBottom: '0.8rem',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em'
+                        }}
+                      >
+                        Fasilitas & Fitur Kelas (Geser →):
+                      </h4>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: '0.8rem',
+                          overflowX: 'auto',
+                          paddingBottom: '0.6rem',
+                          scrollSnapType: 'x mandatory'
+                        }}
+                      >
+                        {classItemsList.map((item, index) => (
+                          <div
+                            key={index}
+                            style={{
+                              scrollSnapAlign: 'start',
+                              flex: '0 0 110px',
+                              background: '#151a28',
+                              border: '1px solid rgba(255, 255, 255, 0.1)',
+                              borderRadius: '0.8rem',
+                              padding: '0.6rem',
+                              textAlign: 'center'
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '75px',
+                                backgroundColor: '#0d111d',
+                                borderRadius: '0.5rem',
+                                overflow: 'hidden',
+                                marginBottom: '0.5rem'
+                              }}
+                            >
+                              <img
+                                src={typeof item === 'object' && item.image ? item.image : selectedClass.image}
+                                alt={typeof item === 'object' ? item.name : item}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover'
+                                }}
+                              />
+                            </div>
+                            <p
+                              style={{
+                                fontSize: '0.8rem',
+                                color: '#e2e8f0',
+                                margin: 0,
+                                lineHeight: '1.2',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden'
+                              }}
+                            >
+                              {typeof item === 'object' ? item.name : item}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Tombol Aksi Pendaftaran */}
                 <div

@@ -53,7 +53,8 @@ export function AppProvider({ children }) {
                 price: item.harga || item.price || 0,
                 description: item.deskripsi || item.description || '',
                 category: item.kategori || item.category || 'Umum',
-                image: item.gambar || item.image || ''
+                image: item.gambar || item.image || '',
+                items: item.items || item.printilan || []
             }));
 
             setServices(formatted);
@@ -81,7 +82,8 @@ export function AppProvider({ children }) {
                 description: cls.description || cls.deskripsi || '',
                 image: cls.image || cls.gambar || '',
                 level: cls.level || 'Pemula',
-                includes: cls.includes || cls.fasilitas || ''
+                includes: cls.includes || cls.fasilitas || '',
+                items: cls.items || cls.printilan || [] // <-- Pembacaan printilan / fasilitas bergambar
             }));
 
             setClasses(formatted);
@@ -144,7 +146,8 @@ export function AppProvider({ children }) {
                 harga: Number(newService.price) || 0,
                 deskripsi: newService.description || '',
                 kategori: newService.category || 'Umum',
-                gambar: newService.image || ''
+                gambar: newService.image || '',
+                items: newService.items || []
             }]);
 
             if (error) throw error;
@@ -165,7 +168,8 @@ export function AppProvider({ children }) {
                     harga: Number(updatedService.price) || 0,
                     deskripsi: updatedService.description || '',
                     kategori: updatedService.category || 'Umum',
-                    gambar: updatedService.image || ''
+                    gambar: updatedService.image || '',
+                    items: updatedService.items || []
                 })
                 .eq('id', id);
 
@@ -202,7 +206,8 @@ export function AppProvider({ children }) {
                 description: newClass.description || newClass.deskripsi,
                 image: newClass.image || newClass.gambar,
                 level: newClass.level || 'pemula',
-                includes: newClass.includes || newClass.fasilitas
+                includes: newClass.includes || newClass.fasilitas,
+                items: newClass.items || [] // <-- Simpan array printilan/fasilitas kelas
             }]);
 
             if (error) throw error;
@@ -227,7 +232,8 @@ export function AppProvider({ children }) {
                     description: updatedClass.description || updatedClass.deskripsi,
                     image: updatedClass.image || updatedClass.gambar,
                     level: updatedClass.level || 'pemula',
-                    includes: updatedClass.includes || updatedClass.fasilitas
+                    includes: updatedClass.includes || updatedClass.fasilitas,
+                    items: updatedClass.items || [] // <-- Update array printilan/fasilitas kelas
                 })
                 .eq('id', id);
 
@@ -298,8 +304,6 @@ export function AppProvider({ children }) {
     };
 
     // ── 6. CRUD ULASAN (REVIEWS) ──
-    // Kolom insert disesuaikan dengan yang dibaca fetchReviews: nama, role, comment, rating.
-    // Kalau nama kolom di tabel "reviews" Supabase kamu berbeda, ubah di sini.
     const addReview = async (newReview) => {
         try {
             const { error } = await supabase.from('reviews').insert([{
