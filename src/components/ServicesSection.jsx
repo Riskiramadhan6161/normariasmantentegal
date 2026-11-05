@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { X, Clock, ShoppingBag } from 'lucide-react';
 
@@ -9,6 +9,16 @@ export default function ServicesSection() {
 
   // State untuk melihat foto utuh & detail saat kartu diklik
   const [selectedService, setSelectedService] = useState(null);
+  
+  // TAMBAHAN: State untuk menyimpan gambar utama yang sedang aktif di modal
+  const [activeImage, setActiveImage] = useState('');
+
+  // Setiap kali `selectedService` berubah (dibuka), set gambar utama ke gambar utama layanan tersebut
+  useEffect(() => {
+    if (selectedService) {
+      setActiveImage(selectedService.image);
+    }
+  }, [selectedService]);
 
   return (
     <div
@@ -137,8 +147,7 @@ export default function ServicesSection() {
                   padding: '1.5rem',
                   display: 'flex',
                   flexDirection: 'column',
-                  flexGrow: 1,
-                  justifyIn: 'space-between'
+                  flexGrow: 1
                 }}
               >
                 <div>
@@ -167,7 +176,8 @@ export default function ServicesSection() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     paddingTop: '1rem',
-                    borderTop: '1px solid rgba(255,255,255,0.05)'
+                    borderTop: '1px solid rgba(255,255,255,0.05)',
+                    marginTop: 'auto'
                   }}
                 >
                   <div>
@@ -259,7 +269,7 @@ export default function ServicesSection() {
 
             {/* Konten Modal Preview Foto Utuh */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0' }}>
-              {/* Gambar Full Utuh */}
+              {/* Gambar Full Utuh (Menggunakan activeImage agar bisa berubah dinamis) */}
               <div
                 style={{
                   background: '#000000',
@@ -271,9 +281,9 @@ export default function ServicesSection() {
                   overflow: 'hidden'
                 }}
               >
-                {selectedService.image ? (
+                {activeImage ? (
                   <img
-                    src={selectedService.image}
+                    src={activeImage}
                     alt={selectedService.name}
                     style={{
                       maxWidth: '100%',
@@ -350,7 +360,7 @@ export default function ServicesSection() {
                 )}
 
                 {/* ========================================================= */}
-                {/* SLIDER PRINTILAN / AKSESORIS PAKET                      */}
+                {/* SLIDER PRINTILAN / AKSESORIS PAKET (DITAMBAHKAN ONCLICK)   */}
                 {/* ========================================================= */}
                 {Array.isArray(selectedService.items) && selectedService.items.length > 0 && (
                   <div style={{ marginBottom: '1.5rem' }}>
@@ -376,70 +386,85 @@ export default function ServicesSection() {
                         scrollSnapType: 'x mandatory'
                       }}
                     >
-                      {selectedService.items.map((item, index) => (
-                        <div
-                          key={index}
-                          style={{
-                            scrollSnapAlign: 'start',
-                            flex: '0 0 110px',
-                            background: '#151a28',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            borderRadius: '0.8rem',
-                            padding: '0.6rem',
-                            textAlign: 'center'
-                          }}
-                        >
+                      {selectedService.items.map((item, index) => {
+                        const itemImage = typeof item === 'object' ? item.image : null;
+                        const itemName = typeof item === 'string' ? item : item.name;
+
+                        return (
                           <div
+                            key={index}
+                            onClick={() => {
+                              // Mengubah gambar utama saat thumbnail diklik jika item memiliki gambar
+                              if (itemImage) {
+                                setActiveImage(itemImage);
+                              }
+                            }}
                             style={{
-                              width: '100%',
-                              height: '75px',
-                              backgroundColor: '#0d111d',
-                              borderRadius: '0.5rem',
-                              overflow: 'hidden',
-                              marginBottom: '0.5rem'
+                              scrollSnapAlign: 'start',
+                              flex: '0 0 110px',
+                              background: '#151a28',
+                              border: activeImage === itemImage 
+                                ? '2px solid var(--gold, #d97706)' 
+                                : '1px solid rgba(255, 255, 255, 0.1)',
+                              borderRadius: '0.8rem',
+                              padding: '0.6rem',
+                              textAlign: 'center',
+                              cursor: itemImage ? 'pointer' : 'default',
+                              transition: 'border 0.2s ease'
                             }}
                           >
-                            {item.image ? (
-                              <img
-                                src={item.image}
-                                alt={item.name || `Printilan ${index + 1}`}
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover'
-                                }}
-                              />
-                            ) : (
-                              <div
-                                style={{
-                                  height: '100%',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: '0.75rem',
-                                  color: '#8a94a6'
-                                }}
-                              >
-                                No Image
-                              </div>
-                            )}
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '75px',
+                                backgroundColor: '#0d111d',
+                                borderRadius: '0.5rem',
+                                overflow: 'hidden',
+                                marginBottom: '0.5rem'
+                              }}
+                            >
+                              {itemImage ? (
+                                <img
+                                  src={itemImage}
+                                  alt={itemName || `Printilan ${index + 1}`}
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover'
+                                  }}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    height: '100%',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.75rem',
+                                    color: '#8a94a6'
+                                  }}
+                                >
+                                  No Image
+                                </div>
+                              )}
+                            </div>
+                            <p
+                              style={{
+                                fontSize: '0.8rem',
+                                color: '#e2e8f0',
+                                margin: 0,
+                                lineHeight: '1.2',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden'
+                              }}
+                            >
+                              {itemName}
+                            </p>
                           </div>
-                          <p
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#e2e8f0',
-                              margin: 0,
-                              lineHeight: '1.2',
-                              display: '-webkit-box',
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden'
-                            }}
-                          >
-                            {typeof item === 'string' ? item : item.name}
-                          </p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { X, Clock, Users, GraduationCap } from 'lucide-react';
 
@@ -9,6 +9,16 @@ export default function ClassesSection() {
 
   // State untuk menyimpan kelas yang dibuka secara Fullscreen (Modal)
   const [selectedClass, setSelectedClass] = useState(null);
+
+  // State untuk menyimpan gambar utama yang sedang aktif di modal kelas
+  const [activeImage, setActiveImage] = useState('');
+
+  // Setiap kali `selectedClass` berubah (dibuka), set gambar utama ke gambar utama kelas tersebut
+  useEffect(() => {
+    if (selectedClass) {
+      setActiveImage(selectedClass.image || '');
+    }
+  }, [selectedClass]);
 
   return (
     <div
@@ -151,7 +161,7 @@ export default function ClassesSection() {
                 <div
                   style={{
                     display: 'flex',
-                    justify: 'space-between',
+                    justifyContent: 'space-between',
                     alignItems: 'center',
                     paddingTop: '1rem',
                     borderTop: '1px solid rgba(255,255,255,0.05)'
@@ -247,7 +257,7 @@ export default function ClassesSection() {
             {/* Layout Tampilan Utuh */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0' }}>
 
-              {/* Gambar Full Utuh Tanpa Terpotong (contain) */}
+              {/* Gambar Full Utuh Menggunakan activeImage agar berubah dinamis */}
               <div
                 style={{
                   background: '#000000',
@@ -259,9 +269,9 @@ export default function ClassesSection() {
                   overflow: 'hidden'
                 }}
               >
-                {selectedClass.image ? (
+                {activeImage ? (
                   <img
-                    src={selectedClass.image}
+                    src={activeImage}
                     alt={selectedClass.title || selectedClass.name}
                     style={{
                       maxWidth: '100%',
@@ -280,7 +290,7 @@ export default function ClassesSection() {
                 <div
                   style={{
                     display: 'flex',
-                    justify: 'space-between',
+                    justifyContent: 'space-between',
                     alignItems: 'flex-start',
                     marginBottom: '1rem'
                   }}
@@ -356,10 +366,10 @@ export default function ClassesSection() {
                 </p>
 
                 {/* ========================================================= */}
-                {/* SLIDER FASILITAS / PRINTILAN KELAS                      */}
+                {/* SLIDER FASILITAS / PRINTILAN KELAS (OTOMATIS / FALLBACK)  */}
                 {/* ========================================================= */}
                 {(() => {
-                  // Mengambil data items/fasilitas kelas, atau gunakan data dummy jika kosong
+                  // Jika database mengirimkan items, pakai itu. Jika kosong, buatkan 4 contoh otomatis
                   const classItemsList = (Array.isArray(selectedClass.items) && selectedClass.items.length > 0)
                     ? selectedClass.items
                     : [
@@ -393,59 +403,90 @@ export default function ClassesSection() {
                           scrollSnapType: 'x mandatory'
                         }}
                       >
-                        {classItemsList.map((item, index) => (
-                          <div
-                            key={index}
-                            style={{
-                              scrollSnapAlign: 'start',
-                              flex: '0 0 110px',
-                              background: '#151a28',
-                              border: '1px solid rgba(255, 255, 255, 0.1)',
-                              borderRadius: '0.8rem',
-                              padding: '0.6rem',
-                              textAlign: 'center'
-                            }}
-                          >
+                        {classItemsList.map((item, index) => {
+                          const itemImage = typeof item === 'object' && item.image ? item.image : selectedClass.image;
+                          const itemName = typeof item === 'string' ? item : item.name;
+
+                          return (
                             <div
+                              key={index}
+                              onClick={() => {
+                                // Mengubah gambar utama di atas saat thumbnail diklik
+                                if (itemImage) {
+                                  setActiveImage(itemImage);
+                                }
+                              }}
                               style={{
-                                width: '100%',
-                                height: '75px',
-                                backgroundColor: '#0d111d',
-                                borderRadius: '0.5rem',
-                                overflow: 'hidden',
-                                marginBottom: '0.5rem'
+                                scrollSnapAlign: 'start',
+                                flex: '0 0 110px',
+                                background: '#151a28',
+                                border: activeImage === itemImage 
+                                  ? '2px solid #10b981' 
+                                  : '1px solid rgba(255, 255, 255, 0.1)',
+                                borderRadius: '0.8rem',
+                                padding: '0.6rem',
+                                textAlign: 'center',
+                                cursor: itemImage ? 'pointer' : 'default',
+                                transition: 'border 0.2s ease'
                               }}
                             >
-                              <img
-                                src={typeof item === 'object' && item.image ? item.image : selectedClass.image}
-                                alt={typeof item === 'object' ? item.name : item}
+                              <div
                                 style={{
                                   width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover'
+                                  height: '75px',
+                                  backgroundColor: '#0d111d',
+                                  borderRadius: '0.5rem',
+                                  overflow: 'hidden',
+                                  marginBottom: '0.5rem'
                                 }}
-                              />
+                              >
+                                {itemImage ? (
+                                  <img
+                                    src={itemImage}
+                                    alt={itemName}
+                                    style={{
+                                      width: '100%',
+                                      height: '100%',
+                                      objectFit: 'cover'
+                                    }}
+                                  />
+                                ) : (
+                                  <div
+                                    style={{
+                                      height: '100%',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontSize: '0.75rem',
+                                      color: '#8a94a6'
+                                    }}
+                                  >
+                                    No Image
+                                  </div>
+                                )}
+                              </div>
+                              <p
+                                style={{
+                                  fontSize: '0.8rem',
+                                  color: '#e2e8f0',
+                                  margin: 0,
+                                  lineHeight: '1.2',
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: 'vertical',
+                                  overflow: 'hidden'
+                                }}
+                              >
+                                {itemName}
+                              </p>
                             </div>
-                            <p
-                              style={{
-                                fontSize: '0.8rem',
-                                color: '#e2e8f0',
-                                margin: 0,
-                                lineHeight: '1.2',
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                overflow: 'hidden'
-                              }}
-                            >
-                              {typeof item === 'object' ? item.name : item}
-                            </p>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   );
                 })()}
+                {/* ========================================================= */}
 
                 {/* Tombol Aksi Pendaftaran */}
                 <div
