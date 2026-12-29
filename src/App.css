@@ -1771,13 +1771,22 @@ html, body, #root {
 }
 .perintilan-builder-head p { font-size: 1.22rem; color: var(--text-muted); margin-top: 0.25rem; }
 .btn-add-chip {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.4rem;
-  padding: 0.55rem 1.1rem; border-radius: 99px;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.65rem 1.2rem; border-radius: 99px;
   background: rgba(212, 168, 67, 0.16); border: 1px solid var(--gold-border);
   color: var(--gold); font-size: 1.2rem; font-weight: 600;
 }
 .btn-add-chip.green {
   background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #34d399;
+}
+.btn-add-chip.neutral {
+  background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: var(--text);
+}
+.perintilan-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 1.3rem;
 }
 .preset-chips-wrap { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1.4rem; }
 .preset-chip {

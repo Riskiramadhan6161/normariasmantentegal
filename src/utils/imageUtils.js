@@ -93,6 +93,81 @@ export const PERINTILAN_CATEGORIES = [
 ];
 
 /**
+ * Template perintilan otomatis berdasarkan kategori look pengantin.
+ * Admin tinggal 1x klik untuk langsung mengisi, lalu bisa diedit atau ditambah fotonya.
+ */
+export const PERINTILAN_TEMPLATES = {
+  'Adat Jawa': [
+    { name: 'Paes & Sanggul / Hijab Do', category: 'Hair / Hijab' },
+    { name: 'Cunduk Mentul & Subang', category: 'Aksesoris Kepala' },
+    { name: 'Roncean Melati Jawa', category: 'Aksesoris Kepala' },
+    { name: 'Kebaya & Kain Batik', category: 'Busana' },
+    { name: 'Complexion Flawless & Softlens', category: 'Makeup' },
+    { name: 'Selop Pengantin', category: 'Alas Kaki' },
+  ],
+  'Sunda Siger': [
+    { name: 'Siger Sunda', category: 'Aksesoris Kepala' },
+    { name: 'Roncean Melati Sunda', category: 'Aksesoris Kepala' },
+    { name: 'Hijab Do / Sanggul', category: 'Hair / Hijab' },
+    { name: 'Kebaya Sunda & Kain', category: 'Busana' },
+    { name: 'Complexion & Bulu Mata', category: 'Makeup' },
+    { name: 'Henna & Nail Art', category: 'Tangan' },
+  ],
+  'Akad Nikah': [
+    { name: 'Hijab Do / Veil Akad', category: 'Hair / Hijab' },
+    { name: 'Kebaya Akad', category: 'Busana' },
+    { name: 'Roncean Melati / Crown', category: 'Aksesoris Kepala' },
+    { name: 'Complexion Soft Glam', category: 'Makeup' },
+    { name: 'Softlens & Bulu Mata', category: 'Makeup' },
+    { name: 'Henna & Nail Art', category: 'Tangan' },
+  ],
+  'Resepsi': [
+    { name: 'Mahkota / Headpiece', category: 'Aksesoris Kepala' },
+    { name: 'Gaun / Kebaya Resepsi', category: 'Busana' },
+    { name: 'Anting & Kalung Statement', category: 'Aksesoris' },
+    { name: 'Glam Complexion & Ombre Lips', category: 'Makeup' },
+    { name: 'Softlens & Bulu Mata', category: 'Makeup' },
+    { name: 'Buket Bunga', category: 'Properti' },
+  ],
+  'Lamaran': [
+    { name: 'Kebaya Lamaran', category: 'Busana' },
+    { name: 'Hijab / Hair Do Simple', category: 'Hair / Hijab' },
+    { name: 'Makeup Fresh Natural', category: 'Makeup' },
+    { name: 'Softlens & Lipstik', category: 'Makeup' },
+    { name: 'Anting / Bros Dada', category: 'Aksesoris' },
+  ],
+  'Modern Bridal': [
+    { name: 'Tiara / Crown Modern', category: 'Aksesoris Kepala' },
+    { name: 'Veil & Hair / Hijab Do', category: 'Hair / Hijab' },
+    { name: 'Gaun Pengantin Modern', category: 'Busana' },
+    { name: 'Flawless Glam Makeup', category: 'Makeup' },
+    { name: 'Anting & Aksesoris', category: 'Aksesoris' },
+    { name: 'Buket Bunga', category: 'Properti' },
+  ],
+  'Wisuda': [
+    { name: 'Makeup Flawless Tahan Lama', category: 'Makeup' },
+    { name: 'Softlens & Bulu Mata', category: 'Makeup' },
+    { name: 'Hijab / Hair Do Rapi', category: 'Hair / Hijab' },
+    { name: 'Kebaya Wisuda', category: 'Busana' },
+  ],
+  'Prewedding': [
+    { name: 'Makeup Natural Fotogenik', category: 'Makeup' },
+    { name: 'Hair / Hijab Do', category: 'Hair / Hijab' },
+    { name: 'Busana / Gaun Tema', category: 'Busana' },
+    { name: 'Headpiece & Properti Foto', category: 'Properti' },
+  ],
+};
+
+/**
+ * Ambil label rapi dari nama file foto (mis: "siger_emas-1.jpg" -> "Siger Emas 1")
+ */
+export function cleanNameFromFile(fileName = '') {
+  const base = String(fileName).replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  if (!base) return 'Perintilan';
+  return base.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 48);
+}
+
+/**
  * Normalisasi format nomor WhatsApp ke 62xxxxxxxxxx
  */
 export function normalizeWaNumber(num = '') {

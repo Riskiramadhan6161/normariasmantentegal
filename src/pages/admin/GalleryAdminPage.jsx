@@ -7,8 +7,10 @@ import {
 import {
   compressImageFile,
   PERINTILAN_PRESETS,
+  PERINTILAN_TEMPLATES,
   GALLERY_CATEGORIES,
   PERINTILAN_CATEGORIES,
+  cleanNameFromFile,
 } from '../../utils/imageUtils';
 
 const GALLERY_SQL = `create table if not exists public.gallery (
@@ -57,6 +59,7 @@ export default function GalleryAdminPage() {
   const [toast, setToast] = useState(null);
   const [loading, setLoading] = useState(false);
   const [compressing, setCompressing] = useState(false);
+  const [compressingItems, setCompressingItems] = useState(false);
   const [showSql, setShowSql] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
   const [justUploadedPhoto, setJustUploadedPhoto] = useState(false);
@@ -180,6 +183,57 @@ export default function GalleryAdminPage() {
     } finally {
       e.target.value = '';
     }
+  };
+
+  // Upload banyak foto perintilan sekaligus (otomatis jadi daftar item perintilan!)
+  const handleBulkPerintilanUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setCompressingItems(true);
+    try {
+      const added = [];
+      for (const file of files) {
+        const result = await compressImageFile(file, { maxWidth: 640, maxHeight: 640, quality: 0.78 });
+        added.push({
+          name: cleanNameFromFile(file.name),
+          category: 'Aksesoris',
+          note: '',
+          image: result.dataUrl,
+        });
+      }
+      setFormData((prev) => ({
+        ...prev,
+        items: [
+          ...prev.items.filter((i) => i.name.trim() || i.note.trim() || i.image),
+          ...added,
+        ],
+      }));
+      showToast(`${added.length} foto perintilan berhasil ditambahkan! Kamu bisa ubah namanya.`);
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses foto perintilan.', 'error');
+    } finally {
+      setCompressingItems(false);
+      e.target.value = '';
+    }
+  };
+
+  // Isi otomatis perintilan sesuai kategori look pengantin
+  const applyCategoryTemplate = () => {
+    const template = PERINTILAN_TEMPLATES[formData.category] || PERINTILAN_TEMPLATES['Modern Bridal'];
+    setFormData((prev) => {
+      const existingNames = new Set(prev.items.map((i) => i.name.trim().toLowerCase()).filter(Boolean));
+      const newItems = template
+        .filter((t) => !existingNames.has(t.name.toLowerCase()))
+        .map((t) => ({ name: t.name, category: t.category, note: '', image: '' }));
+      return {
+        ...prev,
+        items: [
+          ...prev.items.filter((i) => i.name.trim() || i.note.trim() || i.image),
+          ...newItems,
+        ],
+      };
+    });
+    showToast(`Perintilan otomatis "${formData.category}" ditambahkan! Tinggal edit atau tambah fotonya.`);
   };
 
   const handleSubmit = async (e) => {
@@ -486,16 +540,37 @@ export default function GalleryAdminPage() {
                     </h3>
                     <p>
                       {justUploadedPhoto
-                        ? 'Foto sudah masuk! Ketuk tombol cepat di bawah untuk langsung menandai perintilan yang dipakai.'
-                        : 'Tambahkan aksesoris, kebaya, paes/hijab, makeup, atau detail lainnya.'}
+                        ? 'Foto sudah masuk! Pilih tombol cepat, isi otomatis sesuai kategori, atau upload banyak foto perintilan sekaligus.'
+                        : 'Tambahkan sendiri atau pakai tombol isi otomatis, lengkap dengan foto tiap perintilan.'}
                     </p>
                   </div>
+                </div>
+
+                {/* Tombol aksi cepat: Isi Otomatis / Upload Banyak Foto / Tambah Manual */}
+                <div className="perintilan-quick-actions">
                   <button
                     type="button"
                     className="btn-add-chip"
+                    onClick={applyCategoryTemplate}
+                  >
+                    <Sparkles size={14} /> Isi Otomatis ({formData.category})
+                  </button>
+                  <label className="btn-add-chip green" style={{ cursor: 'pointer' }}>
+                    <Upload size={14} /> {compressingItems ? 'Memproses...' : 'Upload Foto Perintilan (Bisa Banyak)'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleBulkPerintilanUpload}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-add-chip neutral"
                     onClick={addCustomPerintilan}
                   >
-                    <Plus size={14} /> Custom
+                    <Plus size={14} /> Tambah Sendiri
                   </button>
                 </div>
 

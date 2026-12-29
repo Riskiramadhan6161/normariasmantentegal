@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Plus, Edit2, Trash2, X, Image as ImageIcon, Upload, Sparkles, Tag, Check } from 'lucide-react';
-import { compressImageFile, PERINTILAN_PRESETS } from '../../utils/imageUtils';
+import { compressImageFile, PERINTILAN_PRESETS, PERINTILAN_TEMPLATES, cleanNameFromFile } from '../../utils/imageUtils';
 
 export default function ServicesAdminPage() {
   const { services = [], addService, updateService, deleteService } = useApp();
@@ -12,6 +12,7 @@ export default function ServicesAdminPage() {
   const [toast, setToast] = useState(null);
   const [loading, setLoading] = useState(false);
   const [compressing, setCompressing] = useState(false);
+  const [compressingItems, setCompressingItems] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -114,6 +115,47 @@ export default function ServicesAdminPage() {
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleBulkItemUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setCompressingItems(true);
+    try {
+      const added = [];
+      for (const file of files) {
+        const res = await compressImageFile(file, { maxWidth: 640, maxHeight: 640, quality: 0.78 });
+        added.push({ name: cleanNameFromFile(file.name), image: res.dataUrl });
+      }
+      setFormData((prev) => ({
+        ...prev,
+        items: [...prev.items.filter((i) => i.name.trim() || i.image), ...added],
+      }));
+      showToast(`${added.length} foto perintilan berhasil ditambahkan!`);
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses foto perintilan.', 'error');
+    } finally {
+      setCompressingItems(false);
+      e.target.value = '';
+    }
+  };
+
+  const applyServiceTemplate = () => {
+    const templateKey = Object.keys(PERINTILAN_TEMPLATES).find((k) =>
+      `${formData.name} ${formData.category}`.toLowerCase().includes(k.split(' ')[0].toLowerCase())
+    ) || 'Modern Bridal';
+    const template = PERINTILAN_TEMPLATES[templateKey];
+    setFormData((prev) => {
+      const existing = new Set(prev.items.map((i) => i.name.trim().toLowerCase()).filter(Boolean));
+      const next = template
+        .filter((t) => !existing.has(t.name.toLowerCase()))
+        .map((t) => ({ name: t.name, image: '' }));
+      return {
+        ...prev,
+        items: [...prev.items.filter((i) => i.name.trim() || i.image), ...next],
+      };
+    });
+    showToast(`Perintilan "${templateKey}" otomatis diisi!`);
   };
 
   const addItemSlot = () => {
@@ -327,15 +369,25 @@ export default function ServicesAdminPage() {
                 />
               </div>
 
-              {/* Perintilan / Aksesoris Paket dengan preset 1x klik */}
+              {/* Perintilan / Aksesoris Paket dengan preset 1x klik & upload banyak foto */}
               <div className={`perintilan-builder ${formData.image ? 'highlighted' : ''}`}>
                 <div className="perintilan-builder-head">
                   <div>
                     <h3><Sparkles size={16} /> Printilan / Aksesoris Paket</h3>
-                    <p>Pilih cepat perintilan pengantin yang termasuk dalam layanan ini.</p>
+                    <p>Pilih otomatis, upload beberapa foto sekaligus, atau tambahkan perintilan sendiri.</p>
                   </div>
-                  <button type="button" className="btn-add-chip" onClick={addItemSlot}>
-                    <Plus size={14} /> Tambah
+                </div>
+
+                <div className="perintilan-quick-actions">
+                  <button type="button" className="btn-add-chip" onClick={applyServiceTemplate}>
+                    <Sparkles size={14} /> Isi Otomatis
+                  </button>
+                  <label className="btn-add-chip green" style={{ cursor: 'pointer' }}>
+                    <Upload size={14} /> {compressingItems ? 'Memproses...' : 'Upload Foto (Bisa Banyak)'}
+                    <input type="file" accept="image/*" multiple onChange={handleBulkItemUpload} style={{ display: 'none' }} />
+                  </label>
+                  <button type="button" className="btn-add-chip neutral" onClick={addItemSlot}>
+                    <Plus size={14} /> Tambah Sendiri
                   </button>
                 </div>
 
