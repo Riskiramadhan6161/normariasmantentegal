@@ -1,0 +1,25 @@
+name: Supabase Keep-Alive
+
+on:
+  # Jalan otomatis setiap 3 hari sekali (jam 00:00 UTC) agar project Supabase gratis tidak auto-pause (batas 7 hari)
+  schedule:
+    - cron: '0 0 */3 * *'
+  # Bisa dijalankan manual dari tab Actions di GitHub
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          if [ -z "${{ secrets.VITE_SUPABASE_URL }}" ] || [ -z "${{ secrets.VITE_SUPABASE_ANON_KEY }}" ]; then
+            echo "Secrets VITE_SUPABASE_URL atau VITE_SUPABASE_ANON_KEY belum diisi di GitHub Repository Secrets."
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            "${{ secrets.VITE_SUPABASE_URL }}/rest/v1/services?select=id&limit=1" \
+            -H "apikey: ${{ secrets.VITE_SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.VITE_SUPABASE_ANON_KEY }}"
+          echo ""
+          echo "Supabase berhasil di-ping dan tetap aktif!"

@@ -1,7 +1,8 @@
 import React from 'react';
-
-const INSTAGRAM_URL = "https://www.instagram.com/normanorma81/";
-const WHATSAPP_URL = "https://wa.me/62895379178780";
+import { Link } from 'react-router-dom';
+import { MapPin, Phone } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { normalizeWaNumber } from '../utils/imageUtils';
 
 const InstagramIcon = ({ size = 20 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -18,91 +19,85 @@ const WhatsAppIcon = ({ size = 20 }) => (
 );
 
 export default function Footer() {
+  const { settings } = useApp();
+  const waClean = normalizeWaNumber(settings?.waNumber);
+  const waUrl = `https://wa.me/${waClean}`;
+  const igUrl = settings?.instagramUrl || 'https://www.instagram.com/normanorma81/';
+  const year = new Date().getFullYear();
+
   return (
-    <footer style={{ background: 'var(--bg-card, #0f172a)', padding: '5rem 6% 3rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-      <div style={{ maxWidth: '1300px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '3rem' }}>
-        
+    <footer className="site-footer">
+      <div className="site-footer-grid">
         {/* Kolom 1: Brand */}
         <div>
-          <h3 style={{ fontSize: '2rem', fontFamily: 'serif', color: 'var(--text)' }}>
-            Norma<span style={{ color: 'var(--gold, #d4af37)' }}>Rias</span>
+          <h3 className="site-footer-brand">
+            Norma<span>Rias</span>
           </h3>
-          <p style={{ fontSize: '0.85rem', letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--gold, #d4af37)', marginTop: '0.5rem' }}>
-            Professional Makeup Artist
-          </p>
-          <p style={{ marginTop: '1.5rem', opacity: 0.8, lineHeight: 1.6 }}>
-            Hadir untuk menyempurnakan penampilan kamu di setiap momen istimewa. Kepuasan klien adalah prioritas kami.
+          <p className="site-footer-tagline">Professional Makeup Artist</p>
+          <p className="site-footer-desc">
+            Hadir untuk menyempurnakan penampilan kamu di setiap momen istimewa.
+            Rias pengantin adat & modern, wisuda, lamaran, serta kelas makeup profesional.
           </p>
         </div>
 
         {/* Kolom 2: Menu Cepat */}
         <div>
-          <h4 style={{ fontSize: '1.2rem', color: 'var(--gold, #d4af37)', marginBottom: '1.5rem' }}>Menu Cepat</h4>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-            <li><a href="#home" style={{ color: 'inherit', textDecoration: 'none' }}>Home</a></li>
-            <li><a href="#about" style={{ color: 'inherit', textDecoration: 'none' }}>Tentang Kami</a></li>
-            <li><a href="#services" style={{ color: 'inherit', textDecoration: 'none' }}>Layanan</a></li>
-            <li><a href="#classes" style={{ color: 'inherit', textDecoration: 'none' }}>Kelas</a></li>
-            <li><a href="#contact" style={{ color: 'inherit', textDecoration: 'none' }}>Kontak</a></li>
+          <h4 className="site-footer-heading">Menu Cepat</h4>
+          <ul className="site-footer-links">
+            <li><Link to="/">Home</Link></li>
+            <li><Link to="/#about">Tentang Kami</Link></li>
+            <li><Link to="/#gallery">Galeri & Perintilan</Link></li>
+            <li><Link to="/services">Layanan</Link></li>
+            <li><Link to="/classes">Kelas Makeup</Link></li>
+            <li><Link to="/#reviews">Ulasan</Link></li>
+            <li><Link to="/#contact">Kontak & Pesan</Link></li>
           </ul>
         </div>
 
         {/* Kolom 3: Hubungi Kami */}
         <div>
-          <h4 style={{ fontSize: '1.2rem', color: 'var(--gold, #d4af37)', marginBottom: '1.5rem' }}>Hubungi Kami</h4>
-          <p style={{ marginBottom: '0.5rem', lineHeight: 1.5 }}>
-            Jln Mbah Buka RT 04 / RW 01, Kabukan Tengah<br />
-            Kec. Tarub, Kab. Tegal<br />
-            <em style={{ color: 'var(--gold, #d4af37)', fontSize: '0.9rem' }}>(100m dari SD Kabukan 01)</em>
+          <h4 className="site-footer-heading">Hubungi Kami</h4>
+          <p className="site-footer-info-row">
+            <MapPin size={16} />
+            <span>
+              {settings?.address || 'Jln Mbah Buka RT 04 / RW 01, Kabukan Tengah, Kec. Tarub, Kab. Tegal'}
+              <br />
+              <em className="site-footer-landmark">
+                ({settings?.landmark || '100m dari SD Kabukan 01'})
+              </em>
+            </span>
           </p>
-          <p style={{ marginTop: '1rem', fontWeight: 600 }}>+62895379178780</p>
+          <p className="site-footer-info-row" style={{ marginTop: '1.2rem' }}>
+            <Phone size={16} />
+            <a href={`tel:+${waClean}`}>+{waClean}</a>
+          </p>
 
-          {/* Tombol Sosial Media */}
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-            <a 
-              href={WHATSAPP_URL} 
-              target="_blank" 
+          <div className="site-footer-socials">
+            <a
+              href={waUrl}
+              target="_blank"
               rel="noopener noreferrer"
-              aria-label="WhatsApp"
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '50%',
-                border: '1px solid rgba(0, 200, 83, 0.4)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#25D366',
-                textDecoration: 'none',
-                transition: 'all 0.3s ease'
-              }}
+              aria-label="WhatsApp Norma Rias"
+              className="social-circle wa"
             >
-              <WhatsAppIcon size={20} />
+              <WhatsAppIcon size={19} />
             </a>
-
-            <a 
-              href={INSTAGRAM_URL} 
-              target="_blank" 
+            <a
+              href={igUrl}
+              target="_blank"
               rel="noopener noreferrer"
-              aria-label="Instagram"
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '50%',
-                border: '1px solid rgba(225, 48, 108, 0.4)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#E1306C',
-                textDecoration: 'none',
-                transition: 'all 0.3s ease'
-              }}
+              aria-label="Instagram Norma Rias"
+              className="social-circle ig"
             >
-              <InstagramIcon size={20} />
+              <InstagramIcon size={19} />
             </a>
           </div>
         </div>
+      </div>
 
+      <div className="site-footer-bottom">
+        <span>© {year} {settings?.businessName || 'Norma Rias'}. All rights reserved.</span>
+        <span>Kab. Tegal, Jawa Tengah</span>
       </div>
     </footer>
   );

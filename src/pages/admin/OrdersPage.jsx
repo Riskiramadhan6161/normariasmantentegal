@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Trash2, X, ClipboardList, ChevronDown } from 'lucide-react';
+import { Trash2, X, ClipboardList, ChevronDown, MessageCircle } from 'lucide-react';
+import { normalizeStatus } from '../../utils/imageUtils';
 
 const STATUSES = ['Semua', 'Pending', 'Diproses', 'Selesai', 'Dibatalkan'];
 const STATUS_OPTIONS = ['Pending', 'Diproses', 'Selesai', 'Dibatalkan'];
@@ -9,16 +10,13 @@ function formatDate(iso) {
   if (!iso) return '—';
   try {
     return new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-  } catch (e) {
+  } catch {
     return iso;
   }
 }
 
 export default function OrdersAdminPage() {
-  const context = useApp() || {};
-  const orders = context.orders || [];
-  const updateOrderStatus = context.updateOrderStatus || (async () => ({ success: false }));
-  const deleteOrder = context.deleteOrder || (async () => ({ success: false }));
+  const { orders = [], updateOrderStatus, deleteOrder, openWhatsAppMessage, settings } = useApp();
 
   const [filter, setFilter] = useState('Semua');
   const [delConfirm, setDelConfirm] = useState(null);
@@ -31,220 +29,153 @@ export default function OrdersAdminPage() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const filtered = filter === 'Semua' 
-    ? orders 
-    : orders.filter((o) => (o?.status || 'Pending') === filter);
-
-  const sorted = [...filtered].reverse();
+  const filtered = filter === 'Semua'
+    ? orders
+    : orders.filter((o) => normalizeStatus(o?.status) === filter);
 
   const handleStatus = async (id, status) => {
-    try {
-      setUpdatingId(id);
-      const res = await updateOrderStatus(id, status);
-      if (res?.success) {
-        showToast(`Status berhasil diperbarui ke "${status}"`);
-      } else {
-        showToast(res?.error || 'Gagal memperbarui status pesanan.', 'error');
-      }
-    } catch (err) {
-      showToast('Gagal memperbarui status pesanan.', 'error');
-    } finally {
-      setUpdatingId(null);
-    }
+    setUpdatingId(id);
+    const res = await updateOrderStatus(id, status);
+    setUpdatingId(null);
+    if (res?.success) showToast(`Status diperbarui ke "${status}"`);
+    else showToast(res?.error || 'Gagal memperbarui status.', 'error');
   };
 
   const handleDelete = async (id) => {
-    try {
-      setDeletingId(id);
-      const res = await deleteOrder(id);
-      if (res?.success) {
-        setDelConfirm(null);
-        showToast('Pesanan berhasil dihapus!', 'success');
-      } else {
-        showToast(res?.error || 'Gagal menghapus pesanan.', 'error');
-      }
-    } catch (err) {
-      showToast('Gagal menghapus pesanan.', 'error');
-    } finally {
-      setDeletingId(null);
+    setDeletingId(id);
+    const res = await deleteOrder(id);
+    setDeletingId(null);
+    if (res?.success) {
+      setDelConfirm(null);
+      showToast('Pesanan berhasil dihapus!');
+    } else {
+      showToast(res?.error || 'Gagal menghapus pesanan.', 'error');
     }
   };
 
+  const handleReplyWa = (order) => {
+    const name = order?.nama || order?.name || 'Kak';
+    const service = order?.service || order?.layanan || 'layanan kami';
+    const msg = `Halo ${name}! Terima kasih sudah memesan *${service}* di ${settings?.businessName || 'Norma Rias'}. Ada yang ingin kami bantu konfirmasi?`;
+    openWhatsAppMessage(msg, order?.phone);
+  };
+
   return (
-    <div style={{ padding: '2rem' }}>
+    <div className="admin-page-wrap">
       {toast && (
-        <div style={{
-          position: 'fixed',
-          top: '2rem',
-          right: '2rem',
-          zIndex: 9999,
-          background: toast.type === 'error' ? '#ef4444' : '#10b981',
-          color: '#ffffff',
-          padding: '1rem 1.8rem',
-          borderRadius: '0.8rem',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
-          fontWeight: 600,
-          fontSize: '1.2rem'
-        }}>
+        <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`}>
           {toast.msg}
         </div>
       )}
 
-      <div style={{ marginBottom: '3rem' }}>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '3rem', color: '#fff', marginBottom: '0.4rem' }}>
-          Manajemen Pesanan
-        </h1>
-        <p style={{ color: '#8a94a6', fontSize: '1.4rem' }}>
-          {orders.length} total pesanan masuk
-        </p>
+      <div className="admin-section-header">
+        <div>
+          <h1 className="admin-page-title">Manajemen Pesanan</h1>
+          <p className="admin-page-sub">{orders.length} total pesanan masuk</p>
+        </div>
       </div>
 
       {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', marginBottom: '2.5rem' }}>
+      <div className="filter-pills-scroll" style={{ marginTop: 0 }}>
         {STATUSES.map((s) => {
-          const count = s === 'Semua' 
-            ? orders.length 
-            : orders.filter((o) => (o?.status || 'Pending') === s).length;
-
-          const isActive = filter === s;
-
+          const count = s === 'Semua'
+            ? orders.length
+            : orders.filter((o) => normalizeStatus(o?.status) === s).length;
           return (
             <button
               key={s}
+              type="button"
+              className={`filter-pill ${filter === s ? 'active' : ''}`}
               onClick={() => setFilter(s)}
-              style={{
-                padding: '0.6rem 1.4rem',
-                borderRadius: '0.8rem',
-                border: isActive ? 'none' : '1px solid rgba(255, 255, 255, 0.15)',
-                background: isActive ? 'linear-gradient(135deg, #d4a843 0%, #b38728 100%)' : 'rgba(255, 255, 255, 0.05)',
-                color: isActive ? '#000000' : '#ffffff',
-                fontWeight: isActive ? 700 : 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.6rem'
-              }}
             >
-              {s}
-              <span style={{
-                background: isActive ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.15)',
-                borderRadius: '99px',
-                padding: '0.1rem 0.6rem',
-                fontSize: '1.1rem',
-              }}>
-                {count}
-              </span>
+              {s} <span className="pill-count">{count}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Tabel Pesanan */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.03)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        borderRadius: '1.5rem',
-        padding: '1.5rem',
-        overflow: 'hidden'
-      }}>
-        {sorted.length === 0 ? (
-          <div style={{ padding: '5rem', textAlign: 'center' }}>
-            <ClipboardList size={48} color="#8a94a6" style={{ margin: '0 auto 1.5rem', display: 'block' }} />
-            <p style={{ color: '#8a94a6', fontSize: '1.5rem' }}>
+      <div className="admin-panel-card">
+        {filtered.length === 0 ? (
+          <div className="admin-empty-card" style={{ border: 'none', background: 'transparent' }}>
+            <ClipboardList size={42} />
+            <p>
               {filter === 'Semua' ? 'Belum ada pesanan masuk.' : `Tidak ada pesanan dengan status "${filter}".`}
             </p>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', color: '#ffffff', textAlign: 'left' }}>
+          <div className="table-wrap">
+            <table>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: '#8a94a6' }}>
-                  <th style={{ padding: '1rem' }}>#</th>
-                  <th style={{ padding: '1rem' }}>Pelanggan</th>
-                  <th style={{ padding: '1rem' }}>Kontak</th>
-                  <th style={{ padding: '1rem' }}>Layanan</th>
-                  <th style={{ padding: '1rem' }}>Tgl Acara</th>
-                  <th style={{ padding: '1rem' }}>Dipesan</th>
-                  <th style={{ padding: '1rem' }}>Status</th>
-                  <th style={{ padding: '1rem' }}>Aksi</th>
+                <tr>
+                  <th>#</th>
+                  <th>Pelanggan</th>
+                  <th>Kontak</th>
+                  <th>Layanan</th>
+                  <th>Tgl Acara</th>
+                  <th>Dipesan</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {sorted.map((o, idx) => {
+                {filtered.map((o, idx) => {
                   const name = o?.nama || o?.name || o?.customer_name || 'Tanpa Nama';
                   const email = o?.email || '—';
                   const phone = o?.phone || '—';
                   const service = o?.service || o?.layanan || o?.service_title || '—';
                   const date = o?.date || o?.tanggal_acara || o?.event_date || '—';
                   const createdAt = o?.createdAt || o?.created_at;
-                  const currentStatus = o?.status || 'Pending';
+                  const currentStatus = normalizeStatus(o?.status);
 
                   return (
-                    <tr key={o?.id || idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                      <td style={{ padding: '1rem', color: '#8a94a6', fontSize: '1.2rem' }}>
-                        {sorted.length - idx}
+                    <tr key={o?.id || idx}>
+                      <td style={{ color: 'var(--text-muted)' }}>{filtered.length - idx}</td>
+                      <td style={{ fontWeight: 600 }}>{name}</td>
+                      <td>
+                        <div style={{ fontSize: '1.25rem', color: 'var(--text-muted)' }}>{email}</div>
+                        <div style={{ fontSize: '1.3rem', color: 'var(--gold)' }}>{phone}</div>
                       </td>
-                      <td style={{ padding: '1rem', fontWeight: 600 }}>{name}</td>
-                      <td style={{ padding: '1rem', color: '#8a94a6', fontSize: '1.2rem' }}>
-                        <div>{email}</div>
-                        <div style={{ color: '#d4a843' }}>{phone}</div>
-                      </td>
-                      <td style={{ padding: '1rem', color: '#d4a843', fontWeight: 500 }}>{service}</td>
-                      <td style={{ padding: '1rem', color: '#8a94a6' }}>{date}</td>
-                      <td style={{ padding: '1rem', color: '#8a94a6', fontSize: '1.2rem' }}>{formatDate(createdAt)}</td>
-                      <td style={{ padding: '1rem' }}>
+                      <td style={{ color: 'var(--gold)', fontWeight: 500 }}>{service}</td>
+                      <td style={{ color: 'var(--text-soft)' }}>{date}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: '1.25rem' }}>{formatDate(createdAt)}</td>
+                      <td>
                         <div style={{ position: 'relative', display: 'inline-block' }}>
                           <select
                             disabled={updatingId === o?.id}
                             value={currentStatus}
                             onChange={(e) => handleStatus(o?.id, e.target.value)}
-                            style={{
-                              padding: '0.5rem 2.5rem 0.5rem 1rem',
-                              fontSize: '1.2rem',
-                              borderRadius: '0.6rem',
-                              background: 'rgba(0, 0, 0, 0.4)',
-                              border: '1px solid',
-                              borderColor: 
-                                currentStatus === 'Pending' ? '#f0a040' :
-                                currentStatus === 'Diproses' ? '#8399e6' :
-                                currentStatus === 'Selesai' ? '#4caf7d' : '#e05252',
-                              color: 
-                                currentStatus === 'Pending' ? '#f0a040' :
-                                currentStatus === 'Diproses' ? '#8399e6' :
-                                currentStatus === 'Selesai' ? '#4caf7d' : '#e05252',
-                              appearance: 'none',
-                              cursor: 'pointer',
-                              outline: 'none',
-                              opacity: updatingId === o?.id ? 0.5 : 1
-                            }}
+                            className={`status-select status-${currentStatus.toLowerCase()}`}
                           >
                             {STATUS_OPTIONS.map((s) => (
-                              <option key={s} value={s} style={{ background: '#161b2e', color: '#ffffff' }}>
-                                {s}
-                              </option>
+                              <option key={s} value={s}>{s}</option>
                             ))}
                           </select>
-                          <ChevronDown size={12} style={{ position: 'absolute', right: '0.8rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#8a94a6' }} />
+                          <ChevronDown size={12} className="status-select-icon" />
                         </div>
                       </td>
-                      <td style={{ padding: '1rem' }}>
-                        <button
-                          onClick={() => setDelConfirm(o)}
-                          style={{
-                            background: 'rgba(239, 68, 68, 0.15)',
-                            border: '1px solid #ef4444',
-                            color: '#ef4444',
-                            padding: '0.6rem',
-                            borderRadius: '0.6rem',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}
-                          title="Hapus Pesanan"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                      <td>
+                        <div style={{ display: 'flex', gap: '0.6rem' }}>
+                          {o?.phone && (
+                            <button
+                              type="button"
+                              className="btn-wa-icon"
+                              onClick={() => handleReplyWa(o)}
+                              title="Hubungi via WhatsApp"
+                              aria-label="Chat WA"
+                            >
+                              <MessageCircle size={15} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn-icon-danger"
+                            onClick={() => setDelConfirm(o)}
+                            title="Hapus Pesanan"
+                            aria-label="Hapus Pesanan"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -255,76 +186,25 @@ export default function OrdersAdminPage() {
         )}
       </div>
 
-      {/* Modal Konfirmasi Hapus */}
       {delConfirm && (
-        <div 
-          onClick={() => setDelConfirm(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '1rem'
-          }}
-        >
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: '#161b2e',
-              border: '1px solid rgba(212, 168, 67, 0.3)',
-              borderRadius: '1.5rem',
-              padding: '2.5rem',
-              maxWidth: '400px',
-              width: '100%'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.8rem', color: '#fff' }}>Hapus Pesanan?</h2>
-              <button onClick={() => setDelConfirm(null)} style={{ background: 'none', border: 'none', color: '#8a94a6', cursor: 'pointer' }}>
-                <X size={20} />
+        <div className="modal-overlay" onClick={() => setDelConfirm(null)}>
+          <div className="modal" style={{ maxWidth: '42rem' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">Hapus Pesanan?</h2>
+              <button className="modal-close" onClick={() => setDelConfirm(null)}>
+                <X size={18} />
               </button>
             </div>
-            <p style={{ color: '#8a94a6', fontSize: '1.3rem', marginBottom: '2rem' }}>
-              Hapus pesanan dari <strong style={{ color: '#fff' }}>{delConfirm?.nama || delConfirm?.name || delConfirm?.customer_name || 'Pelanggan'}</strong> untuk layanan{' '}
-              <strong style={{ color: '#d4a843' }}>{delConfirm?.service || delConfirm?.layanan || delConfirm?.service_title || 'Layanan'}</strong>?
+            <p style={{ color: 'var(--text-soft)', fontSize: '1.4rem', marginBottom: '2.5rem' }}>
+              Hapus pesanan dari <strong>{delConfirm?.nama || delConfirm?.name || 'Pelanggan'}</strong> untuk{' '}
+              <strong style={{ color: 'var(--gold)' }}>{delConfirm?.service || delConfirm?.layanan || 'Layanan'}</strong>?
             </p>
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-              <button 
-                onClick={() => setDelConfirm(null)}
-                disabled={deletingId === delConfirm.id}
-                style={{
-                  padding: '0.8rem 1.5rem',
-                  borderRadius: '0.8rem',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  background: 'transparent',
-                  color: '#fff',
-                  cursor: 'pointer'
-                }}
-              >
+            <div className="modal-actions">
+              <button className="btn btn-ghost" onClick={() => setDelConfirm(null)} disabled={deletingId === delConfirm.id}>
                 Batal
               </button>
-              <button 
-                onClick={() => handleDelete(delConfirm.id)}
-                disabled={deletingId === delConfirm.id}
-                style={{
-                  padding: '0.8rem 1.5rem',
-                  borderRadius: '0.8rem',
-                  border: 'none',
-                  background: '#ef4444',
-                  color: '#fff',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  opacity: deletingId === delConfirm.id ? 0.6 : 1
-                }}
-              >
-                <Trash2 size={16} /> {deletingId === delConfirm.id ? 'Menghapus...' : 'Hapus'}
+              <button className="btn btn-danger" onClick={() => handleDelete(delConfirm.id)} disabled={deletingId === delConfirm.id}>
+                <Trash2 size={15} /> {deletingId === delConfirm.id ? 'Menghapus...' : 'Hapus'}
               </button>
             </div>
           </div>

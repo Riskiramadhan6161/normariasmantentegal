@@ -188,7 +188,7 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="norma1234"
+                placeholder="Masukkan kata sandi"
                 required
                 style={{
                   width: "100%",

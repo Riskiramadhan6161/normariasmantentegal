@@ -1,29 +1,26 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Plus, Edit2, Trash2, X, Image as ImageIcon } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Image as ImageIcon, Upload, Sparkles, Tag, Check } from 'lucide-react';
+import { compressImageFile, PERINTILAN_PRESETS } from '../../utils/imageUtils';
 
 export default function ServicesAdminPage() {
-  const context = useApp() || {};
-  const services = context.services || [];
-  const addService = context.addService || (async () => ({ success: false }));
-  const updateService = context.updateService || (async () => ({ success: false }));
-  const deleteService = context.deleteService || (async () => ({ success: false }));
+  const { services = [], addService, updateService, deleteService } = useApp();
 
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [delConfirm, setDelConfirm] = useState(null);
   const [toast, setToast] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [compressing, setCompressing] = useState(false);
 
-  // State Form Utama
   const [formData, setFormData] = useState({
     name: '',
     price: '',
-    category: 'Umum',
+    category: 'Bridal',
     image: '',
     imageFileName: '',
     description: '',
-    items: [] // Array of { name: '', image: '' }
+    items: [],
   });
 
   const showToast = (msg, type = 'success') => {
@@ -36,85 +33,95 @@ export default function ServicesAdminPage() {
     setFormData({
       name: '',
       price: '',
-      category: 'Umum',
+      category: 'Bridal',
       image: '',
       imageFileName: '',
       description: '',
-      items: [{ name: '', image: '' }] // Mulai dengan 1 slot kosong
+      items: [],
     });
     setShowModal(true);
   };
 
   const handleOpenEdit = (srv) => {
     setEditingId(srv.id);
-    const existingItems = Array.isArray(srv.items) && srv.items.length > 0
-      ? srv.items.map(item => typeof item === 'string' ? { name: item, image: srv.image } : item)
-      : [{ name: '', image: '' }];
+    const existingItems = Array.isArray(srv.items)
+      ? srv.items.map((item) => (typeof item === 'string' ? { name: item, image: '' } : item))
+      : [];
 
     setFormData({
       name: srv.name || '',
       price: srv.price || '',
-      category: srv.category || srv.level || 'Umum',
+      category: srv.category || 'Umum',
       image: srv.image || '',
-      imageFileName: srv.image ? 'Gambar_Tersimpan.png' : '',
+      imageFileName: srv.image ? 'Gambar tersimpan' : '',
       description: srv.description || '',
-      items: existingItems
+      items: existingItems,
     });
     setShowModal(true);
   };
 
-  // Upload Foto Utama Layanan
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('Ukuran file maksimal 5MB!', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData((prev) => ({
-          ...prev,
-          image: reader.result,
-          imageFileName: file.name
-        }));
-      };
-      reader.readAsDataURL(file);
+  // Upload Foto Utama + kompresi otomatis + langsung siapkan slot perintilan
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCompressing(true);
+    try {
+      const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 1500, quality: 0.82 });
+      setFormData((prev) => ({
+        ...prev,
+        image: res.dataUrl,
+        imageFileName: `${file.name} (${res.sizeKB} KB)`,
+        items: prev.items.length > 0 ? prev.items : [{ name: '', image: '' }],
+      }));
+      showToast('Foto dimuat! Silakan tambahkan perintilan paket di bawah.');
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses foto.', 'error');
+    } finally {
+      setCompressing(false);
+      e.target.value = '';
     }
   };
 
-  // Handler untuk Item Printilan
+  const addPresetItem = (presetName) => {
+    setFormData((prev) => {
+      const exists = prev.items.some((i) => i.name.trim().toLowerCase() === presetName.toLowerCase());
+      if (exists) return prev;
+      const emptyIdx = prev.items.findIndex((i) => !i.name.trim() && !i.image);
+      if (emptyIdx !== -1) {
+        const next = [...prev.items];
+        next[emptyIdx] = { ...next[emptyIdx], name: presetName };
+        return { ...prev, items: next };
+      }
+      return { ...prev, items: [...prev.items, { name: presetName, image: '' }] };
+    });
+  };
+
   const handleItemChange = (index, field, value) => {
     const newItems = [...formData.items];
-    newItems[index][field] = value;
+    newItems[index] = { ...newItems[index], [field]: value };
     setFormData({ ...formData, items: newItems });
   };
 
-  const handleItemFileChange = (index, e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('Ukuran foto item maksimal 5MB!', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        handleItemChange(index, 'image', reader.result);
-      };
-      reader.readAsDataURL(file);
+  const handleItemFileChange = async (index, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const res = await compressImageFile(file, { maxWidth: 640, maxHeight: 640, quality: 0.78 });
+      handleItemChange(index, 'image', res.dataUrl);
+      showToast(`Foto item dikompresi (${res.sizeKB} KB).`);
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses foto item.', 'error');
+    } finally {
+      e.target.value = '';
     }
   };
 
   const addItemSlot = () => {
-    setFormData({
-      ...formData,
-      items: [...formData.items, { name: '', image: '' }]
-    });
+    setFormData({ ...formData, items: [...formData.items, { name: '', image: '' }] });
   };
 
   const removeItemSlot = (index) => {
-    const newItems = formData.items.filter((_, i) => i !== index);
-    setFormData({ ...formData, items: newItems });
+    setFormData({ ...formData, items: formData.items.filter((_, i) => i !== index) });
   };
 
   const handleSubmit = async (e) => {
@@ -125,13 +132,11 @@ export default function ServicesAdminPage() {
     }
 
     setLoading(true);
-
-    // Filter item yang tidak kosong namanya
     const cleanedItems = formData.items
-      .filter(item => item.name.trim() !== '')
-      .map(item => ({
+      .filter((item) => item.name.trim() !== '')
+      .map((item) => ({
         name: item.name.trim(),
-        image: item.image || formData.image // Fallback ke foto utama jika foto item kosong
+        image: item.image || formData.image,
       }));
 
     const payload = {
@@ -140,15 +145,10 @@ export default function ServicesAdminPage() {
       category: formData.category,
       image: formData.image,
       description: formData.description,
-      items: cleanedItems
+      items: cleanedItems,
     };
 
-    let res;
-    if (editingId) {
-      res = await updateService(editingId, payload);
-    } else {
-      res = await addService(payload);
-    }
+    const res = editingId ? await updateService(editingId, payload) : await addService(payload);
     setLoading(false);
 
     if (res?.success) {
@@ -163,7 +163,6 @@ export default function ServicesAdminPage() {
     setLoading(true);
     const res = await deleteService(id);
     setLoading(false);
-
     if (res?.success) {
       setDelConfirm(null);
       showToast('Layanan berhasil dihapus!');
@@ -173,93 +172,69 @@ export default function ServicesAdminPage() {
   };
 
   return (
-    <div style={{ padding: '2rem' }}>
+    <div className="admin-page-wrap">
       {toast && (
-        <div style={{
-          position: 'fixed', top: '2rem', right: '2rem', zIndex: 9999,
-          background: toast.type === 'error' ? '#ef4444' : '#10b981',
-          color: '#ffffff', padding: '1rem 1.8rem', borderRadius: '0.8rem',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.3)', fontWeight: 600, fontSize: '1.2rem'
-        }}>
+        <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`}>
           {toast.msg}
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
+      <div className="admin-section-header">
         <div>
-          <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '3rem', color: '#fff', marginBottom: '0.4rem' }}>
-            Manajemen Layanan
-          </h1>
-          <p style={{ color: '#8a94a6', fontSize: '1.4rem' }}>
-            {services.length} layanan terdaftar
-          </p>
+          <h1 className="admin-page-title">Manajemen Layanan</h1>
+          <p className="admin-page-sub">{services.length} layanan terdaftar</p>
         </div>
-        <button
-          onClick={handleOpenAdd}
-          style={{
-            background: 'linear-gradient(135deg, #d4a843 0%, #b38728 100%)',
-            color: '#000', border: 'none', padding: '1rem 1.8rem',
-            borderRadius: '0.8rem', fontWeight: 700, fontSize: '1.3rem',
-            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.6rem'
-          }}
-        >
+        <button className="btn btn-primary" onClick={handleOpenAdd}>
           <Plus size={18} /> Tambah Layanan
         </button>
       </div>
 
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)',
-        borderRadius: '1.5rem', padding: '1.5rem', overflow: 'hidden'
-      }}>
+      <div className="admin-panel-card">
         {services.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#8a94a6', padding: '3rem 0', fontSize: '1.4rem' }}>
-            Belum ada data layanan.
-          </p>
+          <p className="empty-state-text">Belum ada data layanan.</p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', color: '#ffffff', textAlign: 'left' }}>
+          <div className="table-wrap">
+            <table>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: '#8a94a6', fontSize: '1.1rem', textTransform: 'uppercase' }}>
-                  <th style={{ padding: '1.2rem' }}>Foto</th>
-                  <th style={{ padding: '1.2rem' }}>Nama Layanan</th>
-                  <th style={{ padding: '1.2rem' }}>Kategori</th>
-                  <th style={{ padding: '1.2rem' }}>Harga</th>
-                  <th style={{ padding: '1.2rem', textAlign: 'right' }}>Aksi</th>
+                <tr>
+                  <th>Foto</th>
+                  <th>Nama Layanan</th>
+                  <th>Kategori</th>
+                  <th>Harga</th>
+                  <th>Perintilan</th>
+                  <th style={{ textAlign: 'right' }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {services.map((srv) => (
-                  <tr key={srv.id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                    <td style={{ padding: '1.2rem' }}>
+                  <tr key={srv.id}>
+                    <td>
                       {srv.image ? (
-                        <img src={srv.image} alt={srv.name} style={{ width: '50px', height: '50px', borderRadius: '0.6rem', objectFit: 'cover' }} />
+                        <img src={srv.image} alt={srv.name} style={{ width: '5.2rem', height: '5.2rem', borderRadius: '0.8rem', objectFit: 'cover' }} />
                       ) : (
-                        <div style={{ width: '50px', height: '50px', borderRadius: '0.6rem', background: '#151a28', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8a94a6' }}>
-                          <ImageIcon size={20} />
-                        </div>
+                        <div className="table-img-placeholder"><ImageIcon size={20} /></div>
                       )}
                     </td>
-                    <td style={{ padding: '1.2rem' }}>
-                      <div style={{ fontWeight: 700, fontSize: '1.4rem', color: '#fff' }}>{srv.name}</div>
-                      <div style={{ color: '#8a94a6', fontSize: '1.2rem', marginTop: '0.2rem' }}>
+                    <td>
+                      <div style={{ fontWeight: 700, fontSize: '1.45rem' }}>{srv.name}</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '1.25rem', maxWidth: '30rem' }}>
                         {srv.description || 'Tidak ada deskripsi'}
                       </div>
                     </td>
-                    <td style={{ padding: '1.2rem' }}>
-                      <span style={{ background: 'rgba(212, 168, 67, 0.15)', color: '#d4a843', padding: '0.4rem 1rem', borderRadius: '99px', fontSize: '1.1rem', fontWeight: 600 }}>
-                        {srv.category || 'Umum'}
-                      </span>
-                    </td>
-                    <td style={{ padding: '1.2rem', fontWeight: 700, fontSize: '1.3rem' }}>
+                    <td><span className="badge badge-pending">{srv.category || 'Umum'}</span></td>
+                    <td style={{ fontWeight: 700, color: 'var(--gold)' }}>
                       Rp {Number(srv.price || 0).toLocaleString('id-ID')}
                     </td>
-                    <td style={{ padding: '1.2rem', textAlign: 'right' }}>
+                    <td>
+                      <span className="mini-tag">{Array.isArray(srv.items) ? srv.items.length : 0} item</span>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end' }}>
-                        <button onClick={() => handleOpenEdit(srv)} style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.2)', color: '#fff', padding: '0.6rem', borderRadius: '0.6rem', cursor: 'pointer' }}>
-                          <Edit2 size={16} />
+                        <button className="btn-icon-ghost" onClick={() => handleOpenEdit(srv)} aria-label="Edit">
+                          <Edit2 size={15} />
                         </button>
-                        <button onClick={() => setDelConfirm(srv)} style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', color: '#ef4444', padding: '0.6rem', borderRadius: '0.6rem', cursor: 'pointer' }}>
-                          <Trash2 size={16} />
+                        <button className="btn-icon-danger" onClick={() => setDelConfirm(srv)} aria-label="Hapus">
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
@@ -272,126 +247,144 @@ export default function ServicesAdminPage() {
       </div>
 
       {showModal && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.8)', backdropFilter: 'blur(6px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1.5rem'
-        }}>
-          <div style={{
-            background: '#0d111d', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '1.2rem',
-            padding: '2.5rem', maxWidth: '650px', width: '100%', maxHeight: '90vh', overflowY: 'auto',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '2.2rem', color: '#ffffff', margin: 0, fontWeight: 600 }}>
-                {editingId ? 'Edit Layanan' : 'Tambah Layanan Baru'}
-              </h2>
-              <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', color: '#8a94a6', cursor: 'pointer' }}>
-                <X size={22} />
+        <div className="modal-overlay" onClick={() => !loading && setShowModal(false)}>
+          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">{editingId ? 'Edit Layanan' : 'Tambah Layanan Baru'}</h2>
+              <button className="modal-close" onClick={() => !loading && setShowModal(false)}>
+                <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600 }}>NAMA LAYANAN *</label>
+            <form onSubmit={handleSubmit} className="admin-form-stack">
+              <div className="form-group">
+                <label className="form-label">Nama Layanan *</label>
                 <input
-                  type="text" required placeholder="Contoh: Jawa Make Up"
-                  value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={{ width: '100%', padding: '1rem', borderRadius: '0.8rem', background: '#151a28', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '1.2rem', boxSizing: 'border-box' }}
+                  className="form-input"
+                  type="text"
+                  required
+                  placeholder="Contoh: Jawa Make Up"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600 }}>HARGA (IDR) *</label>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Harga (IDR) *</label>
                   <input
-                    type="number" required placeholder="500000"
-                    value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    style={{ width: '100%', padding: '1rem', borderRadius: '0.8rem', background: '#151a28', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '1.2rem', boxSizing: 'border-box' }}
+                    className="form-input"
+                    type="number"
+                    required
+                    placeholder="500000"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600 }}>KATEGORI</label>
+                <div className="form-group">
+                  <label className="form-label">Kategori</label>
                   <input
-                    type="text" placeholder="Tradisional / Modern"
-                    value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    style={{ width: '100%', padding: '1rem', borderRadius: '0.8rem', background: '#151a28', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '1.2rem', boxSizing: 'border-box' }}
+                    className="form-input"
+                    type="text"
+                    placeholder="Tradisional / Modern"
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   />
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600 }}>GAMBAR UTAMA LAYANAN *</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem' }}>
-                  <label style={{ border: '1px dashed rgba(255, 255, 255, 0.3)', borderRadius: '0.8rem', padding: '1rem 1.5rem', color: '#8a94a6', cursor: 'pointer' }}>
-                    Pilih Foto
-                    <input type="file" accept="image/*" onChange={handleFileChange} style={{ display: 'none' }} />
-                  </label>
-                  {formData.image && <img src={formData.image} alt="Preview" style={{ width: '50px', height: '50px', borderRadius: '0.8rem', objectFit: 'cover' }} />}
-                  <span style={{ color: '#8a94a6', fontSize: '1rem' }}>{formData.imageFileName || 'Belum ada file'}</span>
-                </div>
+              <div className="form-group">
+                <label className="form-label">Foto Utama Layanan / Pengantin *</label>
+                <label className={`upload-dropzone ${formData.image ? 'has-image' : ''}`}>
+                  <input type="file" accept="image/*" onChange={handleFileChange} style={{ display: 'none' }} />
+                  {formData.image ? (
+                    <div className="upload-preview-row">
+                      <img src={formData.image} alt="Preview" className="upload-preview-img" />
+                      <div className="upload-preview-info">
+                        <strong>{compressing ? 'Mengompresi...' : 'Foto layanan siap!'}</strong>
+                        <span>{formData.imageFileName || 'Ketuk untuk ganti foto'}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="upload-empty-inner">
+                      <Upload size={26} />
+                      <strong>{compressing ? 'Mengompresi foto...' : 'Pilih Foto dari HP / Laptop'}</strong>
+                      <span>Otomatis dikompresi agar cepat dimuat</span>
+                    </div>
+                  )}
+                </label>
               </div>
 
-              <div>
-                <label style={{ display: 'block', color: '#8a94a6', fontSize: '1.1rem', marginBottom: '0.6rem', fontWeight: 600 }}>DESKRIPSI</label>
+              <div className="form-group">
+                <label className="form-label">Deskripsi</label>
                 <textarea
-                  rows="2" placeholder="Deskripsi singkat..."
-                  value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  style={{ width: '100%', padding: '1rem', borderRadius: '0.8rem', background: '#151a28', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '1.2rem', boxSizing: 'border-box' }}
+                  className="form-textarea"
+                  rows={2}
+                  style={{ minHeight: '7rem' }}
+                  placeholder="Deskripsi singkat..."
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 />
               </div>
 
-              {/* LIST DYNAMIC PRINTILAN / AKSESORIS */}
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <label style={{ color: '#d97706', fontSize: '1.2rem', fontWeight: 700, textTransform: 'uppercase' }}>
-                    PRINTILAN / AKSESORIS PAKET
-                  </label>
-                  <button
-                    type="button" onClick={addItemSlot}
-                    style={{ background: 'rgba(217, 119, 6, 0.2)', border: '1px solid #d97706', color: '#d97706', padding: '0.4rem 0.8rem', borderRadius: '0.6rem', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-                  >
-                    <Plus size={14} /> Tambah Item
+              {/* Perintilan / Aksesoris Paket dengan preset 1x klik */}
+              <div className={`perintilan-builder ${formData.image ? 'highlighted' : ''}`}>
+                <div className="perintilan-builder-head">
+                  <div>
+                    <h3><Sparkles size={16} /> Printilan / Aksesoris Paket</h3>
+                    <p>Pilih cepat perintilan pengantin yang termasuk dalam layanan ini.</p>
+                  </div>
+                  <button type="button" className="btn-add-chip" onClick={addItemSlot}>
+                    <Plus size={14} /> Tambah
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                  {formData.items.map((item, index) => (
-                    <div key={index} style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', background: '#151a28', padding: '0.8rem', borderRadius: '0.8rem', border: '1px solid rgba(255,255,255,0.05)' }}>
-                      {/* Input Nama Item */}
-                      <input
-                        type="text" placeholder={`Nama Item ${index + 1} (misal: Baju Akad)`}
-                        value={item.name} onChange={(e) => handleItemChange(index, 'name', e.target.value)}
-                        style={{ flex: 1, padding: '0.6rem 0.8rem', borderRadius: '0.5rem', background: '#0d111d', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '1rem' }}
-                      />
-
-                      {/* Upload Foto Khusus Item */}
-                      <label style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '0.5rem 0.8rem', borderRadius: '0.5rem', fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <ImageIcon size={14} /> Foto
-                        <input type="file" accept="image/*" onChange={(e) => handleItemFileChange(index, e)} style={{ display: 'none' }} />
-                      </label>
-
-                      {/* Preview Foto Item */}
-                      {item.image && (
-                        <img src={item.image} alt="Item" style={{ width: '35px', height: '35px', borderRadius: '0.4rem', objectFit: 'cover' }} />
-                      )}
-
-                      {/* Tombol Hapus Slot */}
-                      {formData.items.length > 1 && (
-                        <button type="button" onClick={() => removeItemSlot(index)} style={{ background: 'rgba(239, 68, 68, 0.2)', border: 'none', color: '#ef4444', padding: '0.5rem', borderRadius: '0.5rem', cursor: 'pointer' }}>
-                          <X size={16} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                <div className="preset-chips-wrap">
+                  {PERINTILAN_PRESETS.map((p) => {
+                    const active = formData.items.some((i) => i.name.trim().toLowerCase() === p.name.toLowerCase());
+                    return (
+                      <button
+                        key={p.name}
+                        type="button"
+                        className={`preset-chip ${active ? 'active' : ''}`}
+                        onClick={() => addPresetItem(p.name)}
+                      >
+                        {active ? <Check size={12} /> : <Tag size={12} />}
+                        {p.name}
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {formData.items.length > 0 && (
+                  <div className="perintilan-list">
+                    {formData.items.map((item, index) => (
+                      <div key={index} className="perintilan-row">
+                        <div className="perintilan-row-bottom">
+                          <input
+                            className="form-input"
+                            placeholder={`Nama item ${index + 1} (misal: Siger / Baju Akad)`}
+                            value={item.name}
+                            onChange={(e) => handleItemChange(index, 'name', e.target.value)}
+                          />
+                          <label className="perintilan-photo-btn">
+                            {item.image ? <img src={item.image} alt="Item" /> : <><ImageIcon size={14} /><span>Foto</span></>}
+                            <input type="file" accept="image/*" onChange={(e) => handleItemFileChange(index, e)} style={{ display: 'none' }} />
+                          </label>
+                          <button type="button" className="btn-icon-danger" onClick={() => removeItemSlot(index)} aria-label="Hapus">
+                            <X size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '0.8rem 1.8rem', borderRadius: '0.8rem', border: '1px solid rgba(255, 255, 255, 0.2)', background: 'transparent', color: '#ffffff', fontSize: '1.2rem', cursor: 'pointer' }}>
-                  Batal
-                </button>
-                <button type="submit" disabled={loading} style={{ padding: '0.8rem 2.2rem', borderRadius: '0.8rem', border: 'none', background: 'linear-gradient(135deg, #d4a843 0%, #b38728 100%)', color: '#000000', fontSize: '1.2rem', fontWeight: 700, cursor: 'pointer' }}>
-                  {loading ? 'Menyimpan...' : 'Simpan'}
+              <div className="modal-actions">
+                <button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Batal</button>
+                <button type="submit" className="btn btn-primary" disabled={loading || compressing}>
+                  {loading ? 'Menyimpan...' : 'Simpan Layanan'}
                 </button>
               </div>
             </form>
@@ -400,15 +393,18 @@ export default function ServicesAdminPage() {
       )}
 
       {delConfirm && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.8)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem' }}>
-          <div style={{ background: '#0d111d', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '1.5rem', padding: '2.5rem', maxWidth: '400px', width: '100%' }}>
-            <h2 style={{ fontSize: '1.8rem', color: '#fff', marginBottom: '1rem' }}>Hapus Layanan?</h2>
-            <p style={{ color: '#8a94a6', fontSize: '1.3rem', marginBottom: '2rem' }}>
-              Apakah kamu yakin ingin menghapus layanan <strong style={{ color: '#fff' }}>{delConfirm.name}</strong>?
+        <div className="modal-overlay" onClick={() => setDelConfirm(null)}>
+          <div className="modal" style={{ maxWidth: '42rem' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">Hapus Layanan?</h2>
+              <button className="modal-close" onClick={() => setDelConfirm(null)}><X size={18} /></button>
+            </div>
+            <p style={{ color: 'var(--text-soft)', fontSize: '1.4rem', marginBottom: '2.5rem' }}>
+              Apakah kamu yakin ingin menghapus layanan <strong>{delConfirm.name}</strong>?
             </p>
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-              <button onClick={() => setDelConfirm(null)} style={{ padding: '0.8rem 1.5rem', borderRadius: '0.8rem', border: '1px solid rgba(255, 255, 255, 0.2)', background: 'transparent', color: '#fff', cursor: 'pointer' }}>Batal</button>
-              <button onClick={() => handleDelete(delConfirm.id)} disabled={loading} style={{ padding: '0.8rem 1.5rem', borderRadius: '0.8rem', border: 'none', background: '#ef4444', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>
+            <div className="modal-actions">
+              <button className="btn btn-ghost" onClick={() => setDelConfirm(null)}>Batal</button>
+              <button className="btn btn-danger" onClick={() => handleDelete(delConfirm.id)} disabled={loading}>
                 {loading ? 'Menghapus...' : 'Hapus'}
               </button>
             </div>

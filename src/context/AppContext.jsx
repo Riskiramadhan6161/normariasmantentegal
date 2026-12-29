@@ -1,14 +1,144 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { normalizeWaNumber, normalizeStatus } from '../utils/imageUtils';
 
 const AppContext = createContext();
+
+const SETTINGS_STORAGE_KEY = 'norma_settings';
+const GALLERY_STORAGE_KEY = 'norma_gallery_v1';
 
 const initialSettings = {
   waNumber: '62895379178780',
   businessName: 'Norma Rias',
   address: 'Jln Mbah Buka RT 04 / RW 01, Kabukan Tengah, Kec. Tarub, Kab. Tegal',
-  instagram: '@normarias_makeup'
+  landmark: '100m dari SD Kabukan 01',
+  instagram: '@normanorma81',
+  instagramUrl: 'https://www.instagram.com/normanorma81/',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Norma+Rias+Kabukan+Tarub+Tegal',
 };
+
+const defaultGallery = [
+  {
+    id: 'ig-1',
+    title: 'Karya Pengantin Norma Rias #1',
+    category: 'Resepsi',
+    image: '/img/ig1.jpeg',
+    instagramLink: 'https://www.instagram.com/p/DC8pB8MTYDU/?stkn=MW9iNWY5dng5ZWh2MQ==',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-2',
+    title: 'Karya Pengantin Norma Rias #2',
+    category: 'Akad Nikah',
+    image: '/img/ig2.jpeg',
+    instagramLink: 'https://www.instagram.com/p/DEwCdJwSHpK/?stkn=ZWo0ZjF0N21lMjAz',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-3',
+    title: 'Karya Pengantin Norma Rias #3',
+    category: 'Adat Jawa',
+    image: '/img/ig3.jpeg',
+    instagramLink: 'https://www.instagram.com/p/DE3whblytIG/?stkn=eG1keHI5emszdWdj',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-4',
+    title: 'Karya Pengantin Norma Rias #4',
+    category: 'Modern Bridal',
+    image: '/img/ig4.jpeg',
+    instagramLink: 'https://www.instagram.com/p/DMpwaAyzlrX/?stkn=NzFjZXp6a3ptOHIy',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-5',
+    title: 'Karya Pengantin Norma Rias #5',
+    category: 'Sunda Siger',
+    image: '/img/ig5.jpeg',
+    instagramLink: 'https://www.instagram.com/p/DPyd68EkvIY/?stkn=ZGUxcHVjcGJhN2Jh',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-6',
+    title: 'Karya Pengantin Norma Rias #6',
+    category: 'Resepsi',
+    image: '/img/ig6.jpeg',
+    instagramLink: 'https://www.instagram.com/p/DQLAKrGkv2D/?stkn=Y2RieDBsOHk2eXZn',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-7',
+    title: 'Karya Pengantin Norma Rias #7',
+    category: 'Lamaran',
+    image: '/img/ig7.jpeg',
+    instagramLink: 'https://www.instagram.com/p/Dasr75vJnZY/?stkn=MXUwYzBmZHJpc2ZwbQ==',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-8',
+    title: 'Karya Pengantin Norma Rias #8',
+    category: 'Akad Nikah',
+    image: '/img/ig8.jpeg',
+    instagramLink: 'https://www.instagram.com/p/Dcca6VVJq8P/?stkn=MTUzbmFpcjZ0dzYwMg==',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+  {
+    id: 'ig-9',
+    title: 'Karya Pengantin Norma Rias #9',
+    category: 'Modern Bridal',
+    image: '/img/img9.jpg',
+    instagramLink: 'https://www.instagram.com/p/Dccb6OuJpf-/?utm_source=ig_web_copy_link&exln=MzRlODBiNWFlZA==&srtk=MzRlODBiNWFlZA==',
+    description: 'Dokumentasi hasil rias pengantin Norma Rias. Edit item ini di Admin untuk menambahkan detail perintilan yang dipakai.',
+    brideName: '',
+    items: [],
+  },
+];
+
+function loadSavedSettings() {
+  try {
+    const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!saved) return initialSettings;
+    return { ...initialSettings, ...JSON.parse(saved) };
+  } catch {
+    return initialSettings;
+  }
+}
+
+function loadLocalGallery() {
+  try {
+    const saved = localStorage.getItem(GALLERY_STORAGE_KEY);
+    if (!saved) return defaultGallery;
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : defaultGallery;
+  } catch {
+    return defaultGallery;
+  }
+}
+
+function saveLocalGallery(items) {
+  try {
+    localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(items));
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Penyimpanan browser penuh. Gunakan foto lebih kecil atau aktifkan tabel gallery Supabase.' };
+  }
+}
 
 export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -16,14 +146,22 @@ export function AppProvider({ children }) {
   const [classes, setClasses] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [orders, setOrders] = useState([]);
-  const [settings, setSettings] = useState(initialSettings);
+  const [gallery, setGallery] = useState(() => loadLocalGallery());
+  const [gallerySyncedToDb, setGallerySyncedToDb] = useState(false);
+  const [settings, setSettings] = useState(() => loadSavedSettings());
   const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState('');
 
   // ── 1. SYNC AUTH SUPABASE ──
   useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setDbError('Konfigurasi Supabase belum diisi (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).');
+      return;
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
-    });
+    }).catch(() => {});
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
@@ -33,12 +171,54 @@ export function AppProvider({ children }) {
   }, []);
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    if (supabase) await supabase.auth.signOut();
     setUser(null);
+    setOrders([]);
   };
 
-  // ── 2. FETCH DATA SUPABASE ──
-  const fetchServices = async () => {
+  // ── 2. PENGATURAN & WHATSAPP ──
+  const updateSettings = useCallback((newSettings) => {
+    const merged = {
+      ...initialSettings,
+      ...settings,
+      ...newSettings,
+      waNumber: normalizeWaNumber(newSettings.waNumber ?? settings.waNumber),
+    };
+    setSettings(merged);
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    }
+    return { success: true };
+  }, [settings]);
+
+  const openWhatsAppMessage = useCallback((message, customPhone) => {
+    const num = normalizeWaNumber(customPhone || settings.waNumber);
+    const url = `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }, [settings.waNumber]);
+
+  const sendWhatsApp = useCallback((form) => {
+    const lines = [
+      `🌸 *Pesanan Baru — ${settings.businessName || 'Norma Rias'}* 🌸`,
+      '',
+      `👤 *Nama:* ${form.name || '-'}`,
+      form.email ? `📧 *Email:* ${form.email}` : null,
+      `📱 *HP/WA:* ${form.phone || '-'}`,
+      `💄 *Layanan:* ${form.service || '-'}`,
+      form.date ? `📅 *Tanggal Acara:* ${form.date}` : null,
+      form.message ? `📝 *Catatan:* ${form.message}` : null,
+      '',
+      `_Dikirim via website ${settings.businessName || 'Norma Rias'}_`,
+    ].filter((line) => line !== null);
+
+    openWhatsAppMessage(lines.join('\n'));
+  }, [settings.businessName, openWhatsAppMessage]);
+
+  // ── 3. FETCH DATA SUPABASE ──
+  const fetchServices = useCallback(async () => {
+    if (!supabase) return;
     try {
       const { data, error } = await supabase
         .from('services')
@@ -47,23 +227,27 @@ export function AppProvider({ children }) {
 
       if (error) throw error;
 
-      const formatted = (data || []).map(item => ({
+      const formatted = (data || []).map((item) => ({
         id: item.id,
         name: item.nama_layanan || item.nama || item.name || 'Layanan Tanpa Nama',
         price: item.harga || item.price || 0,
         description: item.deskripsi || item.description || '',
         category: item.kategori || item.category || 'Umum',
         image: item.gambar || item.image || '',
-        items: item.items || item.printilan || []
+        duration: item.durasi || item.duration || '',
+        items: Array.isArray(item.items) ? item.items : (Array.isArray(item.printilan) ? item.printilan : []),
       }));
 
       setServices(formatted);
+      setDbError('');
     } catch (err) {
       console.error('Gagal mengambil data layanan:', err.message);
+      setDbError('Database sedang tidur (paused) atau belum terhubung. Aktifkan project Supabase atau periksa koneksi internet.');
     }
-  };
+  }, []);
 
-  const fetchClasses = async () => {
+  const fetchClasses = useCallback(async () => {
+    if (!supabase) return;
     try {
       const { data, error } = await supabase
         .from('classes')
@@ -72,7 +256,7 @@ export function AppProvider({ children }) {
 
       if (error) throw error;
 
-      const formatted = (data || []).map(cls => ({
+      const formatted = (data || []).map((cls) => ({
         id: cls.id,
         name: cls.name_kelas || cls.nama_kelas || cls.name || 'Kelas Tanpa Nama',
         price: cls.price || cls.harga || 0,
@@ -83,16 +267,17 @@ export function AppProvider({ children }) {
         image: cls.image || cls.gambar || '',
         level: cls.level || 'Pemula',
         includes: cls.includes || cls.fasilitas || '',
-        items: cls.items || cls.printilan || []
+        items: Array.isArray(cls.items) ? cls.items : (Array.isArray(cls.printilan) ? cls.printilan : []),
       }));
 
       setClasses(formatted);
     } catch (err) {
       console.error('Gagal mengambil data kelas:', err.message);
     }
-  };
+  }, []);
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
+    if (!supabase) return;
     try {
       const { data, error } = await supabase
         .from('reviews')
@@ -101,21 +286,22 @@ export function AppProvider({ children }) {
 
       if (error) throw error;
 
-      const formatted = (data || []).map(item => ({
+      const formatted = (data || []).map((item) => ({
         id: item.id,
         name: item.nama || item.name || 'Anonim',
         service: item.role || item.service || item.layanan || 'Pelanggan',
         comment: item.comment || item.komentar || item.ulasan || '',
-        rating: item.rating || 5
+        rating: Number(item.rating) || 5,
       }));
 
       setReviews(formatted);
     } catch (err) {
       console.error('Gagal mengambil data ulasan:', err.message);
     }
-  };
+  }, []);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
+    if (!supabase) return;
     try {
       const { data, error } = await supabase
         .from('orders')
@@ -123,22 +309,73 @@ export function AppProvider({ children }) {
         .order('id', { ascending: false });
 
       if (error) throw error;
-      setOrders(data || []);
+
+      const formatted = (data || []).map((o) => ({
+        ...o,
+        status: normalizeStatus(o.status),
+      }));
+
+      setOrders(formatted);
     } catch (err) {
       console.error('Gagal mengambil data pesanan:', err.message);
     }
-  };
+  }, []);
 
+  const fetchGallery = useCallback(async () => {
+    if (!supabase) {
+      setGallerySyncedToDb(false);
+      setGallery(loadLocalGallery());
+      return;
+    }
+    try {
+      const { data, error } = await supabase
+        .from('gallery')
+        .select('*')
+        .order('id', { ascending: false });
+
+      if (error) throw error;
+
+      setGallerySyncedToDb(true);
+      if (Array.isArray(data) && data.length > 0) {
+        const formatted = data.map((g) => ({
+          id: g.id,
+          title: g.title || g.judul || 'Look Pengantin',
+          category: g.category || g.kategori || 'Modern Bridal',
+          image: g.image || g.gambar || '',
+          brideName: g.bride_name || g.nama_pengantin || '',
+          instagramLink: g.instagram_link || g.link_ig || '',
+          description: g.description || g.deskripsi || '',
+          items: Array.isArray(g.items) ? g.items : (Array.isArray(g.perintilan) ? g.perintilan : []),
+        }));
+        setGallery(formatted);
+      } else {
+        setGallery(loadLocalGallery());
+      }
+    } catch {
+      // Tabel gallery belum dibuat di Supabase -> gunakan penyimpanan lokal sementara
+      setGallerySyncedToDb(false);
+      setGallery(loadLocalGallery());
+    }
+  }, []);
+
+  // Data publik dimuat untuk semua pengunjung
   useEffect(() => {
     const loadInitialData = async () => {
       setLoading(true);
-      await Promise.all([fetchServices(), fetchClasses(), fetchReviews(), fetchOrders()]);
+      await Promise.all([fetchServices(), fetchClasses(), fetchReviews(), fetchGallery()]);
       setLoading(false);
     };
     loadInitialData();
-  }, []);
+  }, [fetchServices, fetchClasses, fetchReviews, fetchGallery]);
 
-  // ── 3. CRUD LAYANAN (SERVICES) ──
+  // Data pesanan hanya dimuat saat admin sudah login (lebih aman & cepat di HP pengunjung)
+  useEffect(() => {
+    if (user) {
+      fetchOrders();
+    }
+  }, [user, fetchOrders]);
+
+  // ── 4. CRUD LAYANAN (SERVICES) ──
   const addService = async (newService) => {
     try {
       const { error } = await supabase.from('services').insert([{
@@ -147,7 +384,7 @@ export function AppProvider({ children }) {
         deskripsi: newService.description || '',
         kategori: newService.category || 'Umum',
         gambar: newService.image || '',
-        items: newService.items || []
+        items: newService.items || [],
       }]);
 
       if (error) throw error;
@@ -169,7 +406,7 @@ export function AppProvider({ children }) {
           deskripsi: updatedService.description || '',
           kategori: updatedService.category || 'Umum',
           gambar: updatedService.image || '',
-          items: updatedService.items || []
+          items: updatedService.items || [],
         })
         .eq('id', id);
 
@@ -194,7 +431,7 @@ export function AppProvider({ children }) {
     }
   };
 
-  // ── 4. CRUD KELAS (CLASSES) ──
+  // ── 5. CRUD KELAS (CLASSES) ──
   const addClass = async (newClass) => {
     try {
       const { error } = await supabase.from('classes').insert([{
@@ -205,9 +442,9 @@ export function AppProvider({ children }) {
         quota: newClass.quota || newClass.kuota,
         description: newClass.description || newClass.deskripsi,
         image: newClass.image || newClass.gambar,
-        level: newClass.level || 'pemula',
+        level: newClass.level || 'Pemula',
         includes: newClass.includes || newClass.fasilitas,
-        items: newClass.items || []
+        items: newClass.items || [],
       }]);
 
       if (error) throw error;
@@ -231,9 +468,9 @@ export function AppProvider({ children }) {
           quota: updatedClass.quota || updatedClass.kuota,
           description: updatedClass.description || updatedClass.deskripsi,
           image: updatedClass.image || updatedClass.gambar,
-          level: updatedClass.level || 'pemula',
+          level: updatedClass.level || 'Pemula',
           includes: updatedClass.includes || updatedClass.fasilitas,
-          items: updatedClass.items || []
+          items: updatedClass.items || [],
         })
         .eq('id', id);
 
@@ -258,20 +495,117 @@ export function AppProvider({ children }) {
     }
   };
 
-  // ── 5. CRUD PESANAN ──
+  // ── 6. CRUD GALERI PENGANTIN + PERINTILAN ──
+  const addGalleryItem = async (item) => {
+    const payload = {
+      title: item.title || 'Look Pengantin',
+      category: item.category || 'Modern Bridal',
+      image: item.image || '',
+      bride_name: item.brideName || '',
+      instagram_link: item.instagramLink || '',
+      description: item.description || '',
+      items: Array.isArray(item.items) ? item.items : [],
+    };
+
+    if (gallerySyncedToDb) {
+      try {
+        const { error } = await supabase.from('gallery').insert([payload]);
+        if (error) throw error;
+        await fetchGallery();
+        return { success: true, mode: 'supabase' };
+      } catch (err) {
+        console.error('Gagal menambah galeri ke Supabase:', err.message);
+        return { success: false, error: err.message };
+      }
+    }
+
+    const newItem = {
+      id: `local-${Date.now()}`,
+      title: payload.title,
+      category: payload.category,
+      image: payload.image,
+      brideName: payload.bride_name,
+      instagramLink: payload.instagram_link,
+      description: payload.description,
+      items: payload.items,
+    };
+    const next = [newItem, ...gallery];
+    const saved = saveLocalGallery(next);
+    if (!saved.ok) return { success: false, error: saved.error };
+    setGallery(next);
+    return { success: true, mode: 'local' };
+  };
+
+  const updateGalleryItem = async (id, item) => {
+    const isLocalId = String(id).startsWith('ig-') || String(id).startsWith('local-');
+
+    if (gallerySyncedToDb && !isLocalId) {
+      try {
+        const { error } = await supabase
+          .from('gallery')
+          .update({
+            title: item.title || 'Look Pengantin',
+            category: item.category || 'Modern Bridal',
+            image: item.image || '',
+            bride_name: item.brideName || '',
+            instagram_link: item.instagramLink || '',
+            description: item.description || '',
+            items: Array.isArray(item.items) ? item.items : [],
+          })
+          .eq('id', id);
+
+        if (error) throw error;
+        await fetchGallery();
+        return { success: true, mode: 'supabase' };
+      } catch (err) {
+        console.error('Gagal update galeri di Supabase:', err.message);
+        return { success: false, error: err.message };
+      }
+    }
+
+    const next = gallery.map((g) => (g.id === id ? { ...g, ...item, id } : g));
+    const saved = saveLocalGallery(next);
+    if (!saved.ok) return { success: false, error: saved.error };
+    setGallery(next);
+    return { success: true, mode: 'local' };
+  };
+
+  const deleteGalleryItem = async (id) => {
+    const isLocalId = String(id).startsWith('ig-') || String(id).startsWith('local-');
+
+    if (gallerySyncedToDb && !isLocalId) {
+      try {
+        const { error } = await supabase.from('gallery').delete().eq('id', id);
+        if (error) throw error;
+        await fetchGallery();
+        return { success: true };
+      } catch (err) {
+        console.error('Gagal menghapus galeri dari Supabase:', err.message);
+        return { success: false, error: err.message };
+      }
+    }
+
+    const next = gallery.filter((g) => g.id !== id);
+    const saved = saveLocalGallery(next);
+    if (!saved.ok) return { success: false, error: saved.error };
+    setGallery(next);
+    return { success: true };
+  };
+
+  // ── 7. CRUD PESANAN ──
   const addOrder = async (newOrder) => {
     try {
       const { error } = await supabase.from('orders').insert([{
         nama: newOrder.name || newOrder.nama,
-        email: newOrder.email,
-        phone: newOrder.phone,
+        email: newOrder.email || '',
+        phone: newOrder.phone || '',
         service: newOrder.service || newOrder.layanan,
-        date: newOrder.date || newOrder.tanggal_acara,
-        status: 'pending'
+        date: newOrder.date || newOrder.tanggal_acara || '',
+        status: 'Pending',
       }]);
 
       if (error) throw error;
-      await fetchOrders();
+      if (user) await fetchOrders();
       return { success: true };
     } catch (err) {
       console.error('Gagal menyimpan pesanan:', err.message);
@@ -293,7 +627,7 @@ export function AppProvider({ children }) {
 
   const updateOrderStatus = async (id, status) => {
     try {
-      const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+      const { error } = await supabase.from('orders').update({ status: normalizeStatus(status) }).eq('id', id);
       if (error) throw error;
       await fetchOrders();
       return { success: true };
@@ -303,30 +637,28 @@ export function AppProvider({ children }) {
     }
   };
 
-  // ── 6. CRUD ULASAN (REVIEWS) ──
+  // ── 8. CRUD ULASAN (REVIEWS) ──
   const addReview = async (newReview) => {
     try {
-      // Mengirim data ke Supabase & mengembalikan data baris yang baru dibuat (.select())
       const { data, error } = await supabase
         .from('reviews')
         .insert([{
           nama: newReview.name || newReview.nama || 'Anonim',
           role: newReview.service || newReview.role || newReview.layanan || 'Pelanggan',
           comment: newReview.comment || newReview.komentar || newReview.ulasan || '',
-          rating: Number(newReview.rating) || 5
+          rating: Number(newReview.rating) || 5,
         }])
         .select();
 
       if (error) throw error;
 
-      // Jika insert sukses, langsung update state lokal agar ulasan tampil tanpa perlu fetch ulang
       if (data && data.length > 0) {
         const addedItem = {
           id: data[0].id,
           name: data[0].nama || 'Anonim',
           service: data[0].role || 'Pelanggan',
           comment: data[0].comment || '',
-          rating: data[0].rating || 5
+          rating: Number(data[0].rating) || 5,
         };
         setReviews((prev) => [addedItem, ...prev]);
       } else {
@@ -357,24 +689,34 @@ export function AppProvider({ children }) {
       user,
       isAdmin: !!user,
       loading,
+      dbError,
+      isSupabaseConfigured,
       logout,
-      services: services || [],
-      classes: classes || [],
-      reviews: reviews || [],
-      orders: orders || [],
-      settings: settings || initialSettings,
+      services,
+      classes,
+      reviews,
+      orders,
+      gallery,
+      gallerySyncedToDb,
+      settings,
       addService,
       updateService,
       deleteService,
       addClass,
       updateClass,
       deleteClass,
+      addGalleryItem,
+      updateGalleryItem,
+      deleteGalleryItem,
       addOrder,
       deleteOrder,
       updateOrderStatus,
       addReview,
       deleteReview,
-      setSettings
+      setSettings,
+      updateSettings,
+      sendWhatsApp,
+      openWhatsAppMessage,
     }}>
       {children}
     </AppContext.Provider>

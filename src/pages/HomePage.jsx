@@ -7,6 +7,7 @@ import ClassesSection from '../components/ClassesSection';
 import ReviewsSection from '../components/ReviewsSection';
 import ContactSection from '../components/ContactSection';
 import Footer from '../components/Footer';
+import FloatingWhatsApp from '../components/FloatingWhatsApp';
 
 export default function HomePage() {
   return (
@@ -20,6 +21,7 @@ export default function HomePage() {
       <ReviewsSection />
       <ContactSection />
       <Footer />
+      <FloatingWhatsApp />
     </>
   );
 }

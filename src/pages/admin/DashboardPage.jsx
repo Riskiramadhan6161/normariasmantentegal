@@ -1,16 +1,18 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Scissors, ClipboardList, Clock, CheckCircle, GraduationCap } from 'lucide-react';
+import { Scissors, ClipboardList, Clock, CheckCircle, GraduationCap, Images } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { normalizeStatus } from '../../utils/imageUtils';
 
 const statusBadge = (s) => {
-  const map = { 
-    Pending: 'badge-pending', 
-    Diproses: 'badge-process', 
-    Selesai: 'badge-done', 
-    Dibatalkan: 'badge-cancel' 
+  const normalized = normalizeStatus(s);
+  const map = {
+    Pending: 'badge-pending',
+    Diproses: 'badge-process',
+    Selesai: 'badge-done',
+    Dibatalkan: 'badge-cancel',
   };
-  return <span className={`badge ${map[s] || 'badge-pending'}`}>{s || 'Pending'}</span>;
+  return <span className={`badge ${map[normalized] || 'badge-pending'}`}>{normalized}</span>;
 };
 
 export default function DashboardPage() {
@@ -18,42 +20,50 @@ export default function DashboardPage() {
   const services = context.services || [];
   const orders = context.orders || [];
   const classes = context.classes || [];
+  const gallery = context.gallery || [];
   const navigate = useNavigate();
 
-  const pending = orders.filter((o) => o?.status === 'Pending').length;
-  const done    = orders.filter((o) => o?.status === 'Selesai').length;
+  const pending = orders.filter((o) => normalizeStatus(o?.status) === 'Pending').length;
+  const done    = orders.filter((o) => normalizeStatus(o?.status) === 'Selesai').length;
 
   const stats = [
     {
-      num: services.length, 
+      num: gallery.length,
+      lbl: 'Foto Galeri',
+      icon: <Images size={24} color="#07090f" />,
+      bg: 'linear-gradient(135deg, #e8c67a, #d4a843)',
+      path: '/admin/gallery',
+    },
+    {
+      num: services.length,
       lbl: 'Total Layanan',
       icon: <Scissors size={24} color="#07090f" />,
       bg: 'linear-gradient(135deg, #d4a843, #b38728)',
       path: '/admin/services',
     },
     {
-      num: classes.length, 
+      num: classes.length,
       lbl: 'Total Kelas',
       icon: <GraduationCap size={24} color="#07090f" />,
       bg: 'linear-gradient(135deg, #c97b8f, #a0506a)',
       path: '/admin/classes',
     },
     {
-      num: orders.length, 
+      num: orders.length,
       lbl: 'Total Pesanan',
       icon: <ClipboardList size={24} color="#fff" />,
       bg: 'linear-gradient(135deg, #9baee6, #6a7dbf)',
       path: '/admin/orders',
     },
     {
-      num: pending, 
+      num: pending,
       lbl: 'Pesanan Pending',
       icon: <Clock size={24} color="#07090f" />,
       bg: 'linear-gradient(135deg, #f0a040, #c07820)',
       path: '/admin/orders',
     },
     {
-      num: done, 
+      num: done,
       lbl: 'Pesanan Selesai',
       icon: <CheckCircle size={24} color="#fff" />,
       bg: 'linear-gradient(135deg, #4caf7d, #2e8a58)',
@@ -61,115 +71,71 @@ export default function DashboardPage() {
     },
   ];
 
-  const recentOrders = [...orders].reverse().slice(0, 6);
+  const recentOrders = [...orders].slice(0, 6);
 
   return (
-    <div style={{ padding: '2rem' }}>
-      <div style={{ marginBottom: '3.5rem' }}>
-        <h1 style={{
-          fontFamily: "'Playfair Display', serif", 
-          fontSize: '3rem',
-          color: '#ffffff',
-          fontWeight: 700, 
-          marginBottom: '0.5rem',
-        }}>
-          Selamat Datang! 👑
-        </h1>
-        <p style={{ color: '#8a94a6', fontSize: '1.2rem' }}>
-          Kelola semua layanan, kelas, dan pesanan Norma Rias dari sini.
-        </p>
+    <div className="admin-page-wrap">
+      <div className="admin-section-header">
+        <div>
+          <h1 className="admin-page-title">Selamat Datang!</h1>
+          <p className="admin-page-sub">
+            Kelola galeri & perintilan pengantin, layanan, kelas, dan pesanan Norma Rias.
+          </p>
+        </div>
+        <button className="btn btn-primary btn-sm" onClick={() => navigate('/admin/gallery')}>
+          + Upload Foto Pengantin
+        </button>
       </div>
 
       {/* Grid Statistik */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '1.5rem',
-        marginBottom: '3rem'
-      }}>
+      <div className="stats-grid">
         {stats.map((s) => (
-          <div 
-            key={s.lbl} 
-            onClick={() => navigate(s.path)}
-            style={{
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '1.2rem',
-              padding: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1.2rem',
-              cursor: 'pointer',
-              transition: 'transform 0.2s ease',
-            }}
-          >
-            <div style={{ 
-              background: s.bg, 
-              padding: '1rem', 
-              borderRadius: '1rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
+          <div key={s.lbl} className="stat-card" onClick={() => navigate(s.path)}>
+            <div className="stat-icon" style={{ background: s.bg }}>
               {s.icon}
             </div>
-            <div>
-              <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#fff' }}>{s.num}</div>
-              <div style={{ fontSize: '0.9rem', color: '#8a94a6' }}>{s.lbl}</div>
+            <div className="stat-info">
+              <div className="num">{s.num}</div>
+              <div className="lbl">{s.lbl}</div>
             </div>
           </div>
         ))}
       </div>
 
       {/* Pesanan Terbaru */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.03)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        borderRadius: '1.5rem',
-        padding: '2rem'
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+      <div className="admin-panel-card">
+        <div className="admin-section-header" style={{ marginBottom: '1.8rem' }}>
           <div>
-            <h2 style={{ fontSize: '1.5rem', color: '#fff', marginBottom: '0.3rem' }}>Pesanan Terbaru</h2>
-            <p style={{ color: '#8a94a6', fontSize: '0.9rem' }}>6 pesanan terakhir yang masuk</p>
+            <h2 className="admin-section-title">Pesanan Terbaru</h2>
+            <p className="admin-section-sub">6 pesanan terakhir yang masuk</p>
           </div>
-          <button 
-            onClick={() => navigate('/admin/orders')}
-            style={{
-              background: 'transparent',
-              border: '1px solid #d4a843',
-              color: '#d4a843',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.6rem',
-              cursor: 'pointer'
-            }}
-          >
+          <button className="btn btn-outline btn-sm" onClick={() => navigate('/admin/orders')}>
             Lihat Semua
           </button>
         </div>
 
         {recentOrders.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#8a94a6', padding: '2rem' }}>
+          <p className="empty-state-text" style={{ padding: '2.5rem 0' }}>
             Belum ada pesanan masuk.
           </p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', textAlign: 'left' }}>
+          <div className="table-wrap">
+            <table>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: '#8a94a6' }}>
-                  <th style={{ padding: '1rem' }}>Nama</th>
-                  <th style={{ padding: '1rem' }}>Layanan</th>
-                  <th style={{ padding: '1rem' }}>Tanggal Acara</th>
-                  <th style={{ padding: '1rem' }}>Status</th>
+                <tr>
+                  <th>Nama</th>
+                  <th>Layanan</th>
+                  <th>Tanggal Acara</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
-                {recentOrders.map((o) => (
-                  <tr key={o.id || Math.random()} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                    <td style={{ padding: '1rem', fontWeight: 600 }}>{o.name || o.customer_name || '—'}</td>
-                    <td style={{ padding: '1rem', color: '#8a94a6' }}>{o.service || o.service_title || '—'}</td>
-                    <td style={{ padding: '1rem', color: '#8a94a6' }}>{o.date || o.event_date || '—'}</td>
-                    <td style={{ padding: '1rem' }}>{statusBadge(o.status)}</td>
+                {recentOrders.map((o, idx) => (
+                  <tr key={o.id || idx}>
+                    <td style={{ fontWeight: 600 }}>{o.nama || o.name || o.customer_name || '—'}</td>
+                    <td style={{ color: 'var(--text-soft)' }}>{o.service || o.layanan || o.service_title || '—'}</td>
+                    <td style={{ color: 'var(--text-muted)' }}>{o.date || o.tanggal_acara || o.event_date || '—'}</td>
+                    <td>{statusBadge(o.status)}</td>
                   </tr>
                 ))}
               </tbody>

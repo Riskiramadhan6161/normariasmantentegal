@@ -3,22 +3,23 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import './App.css';
 
-import Navbar          from './components/Navbar';
-import ServicesSection from './components/ServicesSection';
-import ClassesSection  from './components/ClassesSection';
+import Navbar           from './components/Navbar';
+import Footer           from './components/Footer';
+import FloatingWhatsApp from './components/FloatingWhatsApp';
+import ServicesSection  from './components/ServicesSection';
+import ClassesSection   from './components/ClassesSection';
 
 import HomePage         from './pages/HomePage';
 import LoginPage        from './pages/LoginPage';
 import AdminLayout      from './pages/AdminLayout';
 import DashboardPage    from './pages/admin/DashboardPage';
+import GalleryAdminPage from './pages/admin/GalleryAdminPage';
 import ServicesPage     from './pages/admin/ServicesPage';
 import OrdersPage       from './pages/admin/OrdersPage';
 import ClassesAdminPage from './pages/admin/ClassesAdminPage';
 import SettingsPage     from './pages/admin/SettingsPage';
 
-// Halaman publik terpisah: Navbar + isi section
 function PublicPage({ children }) {
-  // Pastikan scroll tidak terkunci oleh CSS global (overflow: hidden, height: 100vh, dll.)
   useEffect(() => {
     const els = [document.documentElement, document.body, document.getElementById('root')];
     const prev = els.map((el) => (el ? [el.style.overflow, el.style.height] : null));
@@ -41,9 +42,11 @@ function PublicPage({ children }) {
   return (
     <>
       <Navbar />
-      <main style={{ minHeight: '100vh', paddingTop: '80px' }}>
+      <main className="public-subpage-main">
         {children}
       </main>
+      <Footer />
+      <FloatingWhatsApp />
     </>
   );
 }
@@ -65,6 +68,7 @@ export default function App() {
           {/* Admin Protected */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="gallery"   element={<GalleryAdminPage />} />
             <Route path="services"  element={<ServicesPage />} />
             <Route path="classes"   element={<ClassesAdminPage />} />
             <Route path="orders"    element={<OrdersPage />} />

@@ -1,32 +1,51 @@
 import { useEffect } from 'react';
 
-// Hook bawaan untuk animasi scroll reveal
-export function useReveal() {
+// Animasi scroll reveal berbasis IntersectionObserver (ringan & mulus di HP, tanpa lag scroll)
+export function useReveal(deps = []) {
   useEffect(() => {
-    const reveals = document.querySelectorAll('.reveal');
+    const elements = Array.from(document.querySelectorAll('.reveal:not(.visible)'));
+    if (elements.length === 0) return;
 
-    const revealOnScroll = () => {
-      const windowHeight = window.innerHeight;
-      reveals.forEach((element) => {
-        const elementTop = element.getBoundingClientRect().top;
-        const elementVisible = 150;
+    if (!('IntersectionObserver' in window)) {
+      elements.forEach((el) => el.classList.add('visible'));
+      return;
+    }
 
-        if (elementTop < windowHeight - elementVisible) {
-          element.classList.add('visible');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+
+    // Pastikan elemen yang sudah terlihat di viewport langsung tampil
+    const safetyTimer = setTimeout(() => {
+      elements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 60) {
+          el.classList.add('visible');
+          observer.unobserve(el);
         }
       });
+    }, 150);
+
+    return () => {
+      clearTimeout(safetyTimer);
+      observer.disconnect();
     };
-
-    window.addEventListener('scroll', revealOnScroll);
-    revealOnScroll();
-
-    return () => window.removeEventListener('scroll', revealOnScroll);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }
 
-// Stagger Reveal (digunakan di ReviewsSection)
-export function useStaggerReveal() {
-  useReveal();
+export function useStaggerReveal(deps = []) {
+  useReveal(deps);
 }
 
 export default useReveal;
